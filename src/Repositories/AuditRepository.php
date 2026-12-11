@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PDO;
 
 final class AuditRepository
@@ -41,8 +43,14 @@ final class AuditRepository
 
     public function countRecent(string $action, ?string $ipAddress, ?string $emailHash, int $windowSeconds): int
     {
-        $conditions = ['action = :action', 'created_at > DATE_SUB(NOW(), INTERVAL :window SECOND)'];
-        $parameters = ['action' => $action];
+        // Bound cutoff datetime instead of INTERVAL :placeholder, which
+        // native prepares may reject (BUG-03). Clock comes from the DB.
+        $now = (string) $this->db->query('SELECT NOW()')->fetchColumn();
+        $cutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))
+            ->modify(sprintf('-%d seconds', max(0, $windowSeconds)))
+            ->format('Y-m-d H:i:s');
+        $conditions = ['action = :action', 'created_at > :cutoff'];
+        $parameters = ['action' => $action, 'cutoff' => $cutoff];
         if ($ipAddress !== null && $ipAddress !== '') {
             $conditions[] = 'ip_address = :ip';
             $parameters['ip'] = $ipAddress;
@@ -55,7 +63,6 @@ final class AuditRepository
         foreach ($parameters as $name => $value) {
             $statement->bindValue(':' . $name, $value);
         }
-        $statement->bindValue(':window', $windowSeconds, PDO::PARAM_INT);
         $statement->execute();
         return (int) $statement->fetchColumn();
     }

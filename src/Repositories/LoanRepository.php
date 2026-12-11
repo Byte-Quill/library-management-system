@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use PDO;
 use PDOException;
@@ -12,6 +14,18 @@ final class LoanRepository
 {
     public function __construct(private PDO $db)
     {
+    }
+
+    private function dbNow(): string
+    {
+        return (string) $this->db->query('SELECT NOW()')->fetchColumn();
+    }
+
+    private function plusDays(string $datetime, int $days): string
+    {
+        return (new DateTimeImmutable($datetime, new DateTimeZone('UTC')))
+            ->modify(sprintf('%+d days', $days))
+            ->format('Y-m-d H:i:s');
     }
 
     public function activeForMember(int $memberId): array
@@ -82,9 +96,11 @@ final class LoanRepository
             if ((int) $duplicate->fetchColumn() > 0) {
                 throw new InvalidArgumentException('You already have an active loan for this title.');
             }
-            $overdue = $this->db->prepare('SELECT COUNT(*) FROM loans WHERE member_id = :member_id AND returned_at IS NULL AND due_at < DATE_SUB(NOW(), INTERVAL :block_days DAY)');
+            $now = $this->dbNow();
+            $overdueCutoff = $this->plusDays($now, -max(0, $overdueBlockDays));
+            $overdue = $this->db->prepare('SELECT COUNT(*) FROM loans WHERE member_id = :member_id AND returned_at IS NULL AND due_at < :cutoff');
             $overdue->bindValue(':member_id', $memberId, PDO::PARAM_INT);
-            $overdue->bindValue(':block_days', $overdueBlockDays, PDO::PARAM_INT);
+            $overdue->bindValue(':cutoff', $overdueCutoff);
             $overdue->execute();
             if ((int) $overdue->fetchColumn() > 0) {
                 throw new InvalidArgumentException('You have overdue books. Return them before borrowing more.');
@@ -94,13 +110,15 @@ final class LoanRepository
             if ((float) $unpaid->fetchColumn() > 0) {
                 throw new InvalidArgumentException('You have unpaid fines. Please settle them at the desk before borrowing more.');
             }
-            // Compute issued_at and due_at on the database server so both
-            // timestamps share one clock and timezone.
-            $loan = $this->db->prepare('INSERT INTO loans (copy_id, member_id, issued_by, issued_at, due_at) VALUES (:copy_id, :member_id, :issued_by, NOW(), DATE_ADD(NOW(), INTERVAL :loan_days DAY))');
+            // issued_at/due_at derive from one DB-server NOW() read so both
+            // share one clock and timezone, bound as plain datetimes instead
+            // of INTERVAL placeholders (BUG-03).
+            $loan = $this->db->prepare('INSERT INTO loans (copy_id, member_id, issued_by, issued_at, due_at) VALUES (:copy_id, :member_id, :issued_by, :issued_at, :due_at)');
             $loan->bindValue(':copy_id', $copyId, PDO::PARAM_INT);
             $loan->bindValue(':member_id', $memberId, PDO::PARAM_INT);
             $loan->bindValue(':issued_by', $issuedBy, $issuedBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-            $loan->bindValue(':loan_days', $loanDays, PDO::PARAM_INT);
+            $loan->bindValue(':issued_at', $now);
+            $loan->bindValue(':due_at', $this->plusDays($now, $loanDays));
             $loan->execute();
             $this->db->prepare("UPDATE book_copies SET status = 'borrowed' WHERE id = :copy_id")->execute(['copy_id' => $copyId]);
             // Any active reservation for this title is satisfied by this loan.
@@ -126,7 +144,7 @@ final class LoanRepository
     {
         $this->db->beginTransaction();
         try {
-            $statement = $this->db->prepare('SELECT l.renewals_count, c.book_id, (l.due_at < NOW()) AS overdue FROM loans l INNER JOIN book_copies c ON c.id = l.copy_id WHERE l.id = :id AND l.member_id = :member_id AND l.returned_at IS NULL FOR UPDATE');
+            $statement = $this->db->prepare('SELECT l.due_at, l.renewals_count, c.book_id, (l.due_at < NOW()) AS overdue FROM loans l INNER JOIN book_copies c ON c.id = l.copy_id WHERE l.id = :id AND l.member_id = :member_id AND l.returned_at IS NULL FOR UPDATE');
             $statement->execute(['id' => $loanId, 'member_id' => $memberId]);
             $loan = $statement->fetch();
             if (!$loan) {
@@ -143,8 +161,8 @@ final class LoanRepository
             if ((int) $queued->fetchColumn() > 0) {
                 throw new InvalidArgumentException('This title is reserved by another member and cannot be renewed.');
             }
-            $update = $this->db->prepare('UPDATE loans SET due_at = DATE_ADD(due_at, INTERVAL :loan_days DAY), renewals_count = renewals_count + 1 WHERE id = :id AND returned_at IS NULL');
-            $update->bindValue(':loan_days', $loanDays, PDO::PARAM_INT);
+            $update = $this->db->prepare('UPDATE loans SET due_at = :new_due_at, renewals_count = renewals_count + 1 WHERE id = :id AND returned_at IS NULL');
+            $update->bindValue(':new_due_at', $this->plusDays((string) $loan['due_at'], $loanDays));
             $update->bindValue(':id', $loanId, PDO::PARAM_INT);
             $update->execute();
             $this->db->commit();
