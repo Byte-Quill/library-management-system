@@ -72,7 +72,7 @@ return [
         (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db))))->member();
     },
     '/reservations' => static function (array $config): void {
-        (new ReservationController(new ReservationService(new ReservationRepository(database($config)))))->member();
+        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config)))->member();
     },
 
     // Staff management.
@@ -103,7 +103,7 @@ return [
         (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db)), new UserRepository($db)))->librarian();
     },
     '/manage/reservations' => static function (array $config): void {
-        (new ReservationController(new ReservationService(new ReservationRepository(database($config)))))->librarian();
+        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config)))->librarian();
     },
 
     // Administration.

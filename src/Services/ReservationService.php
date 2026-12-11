@@ -11,7 +11,7 @@ use Throwable;
 
 final class ReservationService
 {
-    public function __construct(private ReservationRepository $reservations)
+    public function __construct(private ReservationRepository $reservations, private ?array $config = null)
     {
     }
 
@@ -28,7 +28,7 @@ final class ReservationService
     {
         $id = filter_var($bookId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid book is required.');
-        $this->reservations->create($memberId, $id);
+        $this->reservations->create($memberId, $id, (int) ($this->config['overdue_block_days'] ?? 0));
     }
     public function cancel(int $memberId, string $reservationId): void
     {

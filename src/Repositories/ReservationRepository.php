@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use PDO;
 use PDOException;
@@ -45,7 +47,7 @@ final class ReservationRepository
         return (int) $this->db->query("SELECT COUNT(*) FROM reservations WHERE status IN ('pending', 'ready')")->fetchColumn();
     }
 
-    public function create(int $memberId, int $bookId): void
+    public function create(int $memberId, int $bookId, int $overdueBlockDays = 0): void
     {
         $this->db->beginTransaction();
         try {
@@ -55,8 +57,14 @@ final class ReservationRepository
             $duplicate = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status IN ('pending', 'ready')");
             $duplicate->execute(['book_id' => $bookId, 'member_id' => $memberId]);
             if ((int) $duplicate->fetchColumn() > 0) throw new InvalidArgumentException('You already have an active reservation for this title.');
-            $overdue = $this->db->prepare('SELECT COUNT(*) FROM loans WHERE member_id = :member_id AND returned_at IS NULL AND due_at < NOW()');
-            $overdue->execute(['member_id' => $memberId]);
+            $now = (string) $this->db->query('SELECT NOW()')->fetchColumn();
+            $overdueCutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))
+                ->modify(sprintf('-%d days', max(0, $overdueBlockDays)))
+                ->format('Y-m-d H:i:s');
+            $overdue = $this->db->prepare('SELECT COUNT(*) FROM loans WHERE member_id = :member_id AND returned_at IS NULL AND due_at < :cutoff');
+            $overdue->bindValue(':member_id', $memberId, PDO::PARAM_INT);
+            $overdue->bindValue(':cutoff', $overdueCutoff);
+            $overdue->execute();
             if ((int) $overdue->fetchColumn() > 0) throw new InvalidArgumentException('You have overdue books. Return them before reserving more.');
             $unpaid = $this->db->prepare("SELECT COALESCE(SUM(fine_amount), 0) FROM loans WHERE member_id = :member_id AND fine_status = 'assessed'");
             $unpaid->execute(['member_id' => $memberId]);
