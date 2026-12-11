@@ -78,7 +78,7 @@ final class LoanRepository
                 // A copy held for a ready reservation may only be borrowed by
                 // the member it is held for. Locks the reservation row so a
                 // concurrent expiry cannot release it mid-transaction.
-                $held = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status = 'ready' FOR UPDATE");
+                $held = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status = 'ready' AND (expires_at IS NULL OR expires_at > NOW()) FOR UPDATE");
                 $held->execute(['book_id' => $copyData['book_id'], 'member_id' => $memberId]);
                 if ((int) $held->fetchColumn() < 1) {
                     throw new InvalidArgumentException('This copy is not available.');

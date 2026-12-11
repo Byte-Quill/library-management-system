@@ -18,7 +18,7 @@ final class CopyRepository
 
     public function availableForLoan(int $memberId): array
     {
-        $statement = $this->db->prepare("SELECT c.id, c.accession_number, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND (c.status = 'available' OR (c.status = 'reserved' AND EXISTS (SELECT 1 FROM reservations r WHERE r.book_id = c.book_id AND r.member_id = :member_id AND r.status = 'ready'))) ORDER BY b.title, c.accession_number");
+        $statement = $this->db->prepare("SELECT c.id, c.accession_number, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND (c.status = 'available' OR (c.status = 'reserved' AND EXISTS (SELECT 1 FROM reservations r WHERE r.book_id = c.book_id AND r.member_id = :member_id AND r.status = 'ready' AND (r.expires_at IS NULL OR r.expires_at > NOW())))) ORDER BY b.title, c.accession_number");
         $statement->execute(['member_id' => $memberId]);
         return $statement->fetchAll();
     }
