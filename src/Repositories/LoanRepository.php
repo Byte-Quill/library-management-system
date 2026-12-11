@@ -261,7 +261,7 @@ final class LoanRepository
             $update->execute();
             $this->db->prepare("UPDATE book_copies SET status = 'available' WHERE id = :copy_id AND status = 'borrowed'")->execute(['copy_id' => $loan['copy_id']]);
             $this->db->commit();
-        } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
+        } catch (Throwable $exception) { if ($this->db->inTransaction()) { $this->db->rollBack(); } throw $exception; }
         return $result;
     }
 

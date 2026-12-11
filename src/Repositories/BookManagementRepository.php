@@ -58,7 +58,9 @@ final class BookManagementRepository
             }
             $this->db->commit();
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
     }
@@ -98,7 +100,9 @@ final class BookManagementRepository
             }
             $this->db->commit();
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
     }
@@ -125,7 +129,9 @@ final class BookManagementRepository
             $this->db->commit();
             return $archived;
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
     }

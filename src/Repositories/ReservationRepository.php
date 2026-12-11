@@ -84,7 +84,7 @@ final class ReservationRepository
             }
             if ($statement->rowCount() !== 1) throw new InvalidArgumentException('The selected title is unavailable for reservation.');
             $this->db->commit();
-        } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
+        } catch (Throwable $exception) { if ($this->db->inTransaction()) { $this->db->rollBack(); } throw $exception; }
     }
 
     public function cancel(int $reservationId, int $memberId): bool
@@ -109,7 +109,7 @@ final class ReservationRepository
             }
             $this->db->commit();
             return $cancelled;
-        } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
+        } catch (Throwable $exception) { if ($this->db->inTransaction()) { $this->db->rollBack(); } throw $exception; }
     }
 
     public function expireAndPromote(): void
@@ -165,6 +165,6 @@ final class ReservationRepository
             }
 
             $this->db->commit();
-        } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
+        } catch (Throwable $exception) { if ($this->db->inTransaction()) { $this->db->rollBack(); } throw $exception; }
     }
 }

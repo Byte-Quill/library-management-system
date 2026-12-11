@@ -104,7 +104,9 @@ final class AuthService
                 ->execute(['user_id' => (int) $userId, 'token_hash' => hash('sha256', $token)]);
             $this->db->commit();
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
 
@@ -136,7 +138,9 @@ final class AuthService
             $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id')->execute(['id' => $row['id']]);
             $this->db->commit();
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
         $this->audits?->record((int) $row['user_id'], 'password_reset_completed', 'user', (int) $row['user_id']);
