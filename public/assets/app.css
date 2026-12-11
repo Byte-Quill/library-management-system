@@ -11,13 +11,10 @@
   --accent-soft: #e8effc;
   --accent-strong: #1e3a8a;
   --accent-red: #dc2626;
-  --accent-red-soft: #fdeaea;
-  --danger: #dc2626;
-  --danger-soft: #fdeaea;
-  --warning: #dc2626;
+  --warning: var(--accent-red);
   --warning-soft: #fdeaea;
-  --success: #1d4ed8;
-  --success-soft: #e8effc;
+  --success: var(--accent);
+  --success-soft: var(--accent-soft);
   --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
   --radius: 18px;
   --radius-sm: 12px;
@@ -46,6 +43,13 @@ a {
 img {
   max-width: 100%;
   display: block;
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  flex: none;
 }
 
 button,
@@ -157,11 +161,7 @@ textarea {
 .hero-panel,
 .catalog-filters,
 .book-card,
-.empty-state,
-.auth-card,
-.panel,
-.stat-card,
-.audit-card {
+.empty-state {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -361,16 +361,13 @@ p {
 }
 
 .book-grid,
-.stats-grid,
 .audit-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
 }
 
-.book-card,
-.stat-card,
-.audit-card {
+.book-card {
   padding: 1.1rem;
 }
 
@@ -500,11 +497,6 @@ p {
   place-items: center;
 }
 
-.auth-card {
-  width: min(100%, 480px);
-  padding: clamp(1.3rem, 2vw, 2rem);
-}
-
 .auth-form {
   display: grid;
   gap: 0.9rem;
@@ -513,18 +505,6 @@ p {
 
 .auth-form button {
   margin-top: 0.5rem;
-}
-
-.auth-meta {
-  margin-top: 1rem;
-  text-align: center;
-  color: var(--muted);
-}
-
-.auth-meta a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
 }
 
 .book-form {
@@ -545,32 +525,6 @@ p {
 
 .book-form select[multiple] {
   min-height: 140px;
-}
-
-.stat-card {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.stat-card .value {
-  font-size: clamp(1.8rem, 3vw, 2.5rem);
-  letter-spacing: -0.06em;
-  font-weight: 700;
-}
-
-.stat-card .label {
-  color: var(--muted);
-  text-transform: capitalize;
-}
-
-.audit-card {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.audit-card .meta {
-  color: var(--muted);
-  font-size: 0.9rem;
 }
 
 @media (max-width: 800px) {

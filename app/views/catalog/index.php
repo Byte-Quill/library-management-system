@@ -39,7 +39,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
     </section>
 
     <form class="catalog-filters" method="get" action="/" aria-label="Catalog filters">
-        <div class="field search-field">
+        <div class="field">
             <label for="q">Search</label>
             <input id="q" name="q" value="<?= e($catalog['filters']['query']) ?>" placeholder="Title, author, or ISBN">
         </div>
