@@ -30,9 +30,9 @@ final class CopyService
     public function create(array $input): void
     {
         $bookId = filter_var($input['book_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $accession = trim((string) ($input['accession_number'] ?? ''));
-        $condition = trim((string) ($input['condition_label'] ?? 'good'));
-        $location = trim((string) ($input['location'] ?? ''));
+        $accession = trim(str_param($input['accession_number'] ?? ''));
+        $condition = trim(str_param($input['condition_label'] ?? 'good'));
+        $location = trim(str_param($input['location'] ?? ''));
         if ($bookId === false || $accession === '' || mb_strlen($accession, 'UTF-8') > 64 || $condition === '' || mb_strlen($condition, 'UTF-8') > 80 || $location === '' || mb_strlen($location, 'UTF-8') > 120) {
             throw new InvalidArgumentException('Book, accession number, condition, and location are required.');
         }

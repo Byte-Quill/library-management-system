@@ -16,8 +16,11 @@ final class UploadService
 
     public function store(array $file): ?string
     {
+        if (isset($file['error']) && is_array($file['error'])) {
+            throw new InvalidArgumentException('The cover upload is invalid or too large.');
+        }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
-        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !isset($file['tmp_name'], $file['size']) || (int) $file['size'] > $this->maxBytes || !is_uploaded_file($file['tmp_name'])) {
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !isset($file['tmp_name'], $file['size']) || !is_string($file['tmp_name']) || (int) $file['size'] > $this->maxBytes || !is_uploaded_file($file['tmp_name'])) {
             throw new InvalidArgumentException('The cover upload is invalid or too large.');
         }
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);

@@ -39,8 +39,8 @@ final class BookManagementService
 
     public function create(array $input, array $files = []): void
     {
-        $title = trim((string) ($input['title'] ?? ''));
-        $language = trim((string) ($input['language'] ?? 'English'));
+        $title = trim(str_param($input['title'] ?? ''));
+        $language = trim(str_param($input['language'] ?? 'English'));
         $authorIds = array_values(array_unique(array_filter(array_map(static fn ($value): int => is_scalar($value) ? intval($value) : 0, (array) ($input['author_ids'] ?? [])), static fn (int $id): bool => $id > 0)));
         if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
@@ -53,10 +53,10 @@ final class BookManagementService
         try {
             $this->books->create([
                 'category_id' => $categoryId,
-                'title' => $title, 'isbn' => trim((string) ($input['isbn'] ?? '')) ?: null,
-                'publisher' => trim((string) ($input['publisher'] ?? '')) ?: null,
+                'title' => $title, 'isbn' => trim(str_param($input['isbn'] ?? '')) ?: null,
+                'publisher' => trim(str_param($input['publisher'] ?? '')) ?: null,
                 'publication_year' => $year,
-                'language' => $language, 'description' => trim((string) ($input['description'] ?? '')) ?: null,
+                'language' => $language, 'description' => trim(str_param($input['description'] ?? '')) ?: null,
                 'page_count' => $pages,
                 'cover_path' => $cover,
             ], $authorIds);
@@ -77,8 +77,8 @@ final class BookManagementService
         $existing = $this->books->find($bookId);
         if ($existing === null) throw new InvalidArgumentException('The selected book could not be found.');
 
-        $title = trim((string) ($input['title'] ?? ''));
-        $language = trim((string) ($input['language'] ?? 'English'));
+        $title = trim(str_param($input['title'] ?? ''));
+        $language = trim(str_param($input['language'] ?? 'English'));
         $authorIds = array_values(array_unique(array_filter(array_map(static fn ($value): int => is_scalar($value) ? intval($value) : 0, (array) ($input['author_ids'] ?? [])), static fn (int $aid): bool => $aid > 0)));
         if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
@@ -91,10 +91,10 @@ final class BookManagementService
         try {
             $this->books->update($bookId, [
                 'category_id' => $categoryId,
-                'title' => $title, 'isbn' => trim((string) ($input['isbn'] ?? '')) ?: null,
-                'publisher' => trim((string) ($input['publisher'] ?? '')) ?: null,
+                'title' => $title, 'isbn' => trim(str_param($input['isbn'] ?? '')) ?: null,
+                'publisher' => trim(str_param($input['publisher'] ?? '')) ?: null,
                 'publication_year' => $year,
-                'language' => $language, 'description' => trim((string) ($input['description'] ?? '')) ?: null,
+                'language' => $language, 'description' => trim(str_param($input['description'] ?? '')) ?: null,
                 'page_count' => $pages,
             ], $authorIds, $cover);
         } catch (Throwable $exception) {
