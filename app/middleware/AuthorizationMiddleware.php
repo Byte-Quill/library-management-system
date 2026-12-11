@@ -21,8 +21,13 @@ final class AuthorizationMiddleware
         try {
             $fresh = (new UserRepository(database($GLOBALS['config'])))->find((int) ($user['id'] ?? 0));
         } catch (Throwable $exception) {
+            // Fail closed: never honour a cached role when the authoritative
+            // user record cannot be revalidated (e.g. suspended mid-session).
             error_log($exception->__toString());
-            return $user; // Database unavailable; keep the cached session user.
+            $_SESSION = [];
+            session_regenerate_id(true);
+            header('Location: /login', true, 303);
+            exit;
         }
         if ($fresh === null || ($fresh['status'] ?? '') !== 'active') {
             $_SESSION = [];
