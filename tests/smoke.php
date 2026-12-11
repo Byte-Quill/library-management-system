@@ -61,9 +61,12 @@ foreach ($classes as $class) {
 $views = [
     'audit/index.php',
     'auth/form.php',
+    'auth/forgot.php',
+    'auth/reset.php',
     'authors/index.php',
     'books/index.php',
     'catalog/index.php',
+    'catalog/detail.php',
     'categories/index.php',
     'copies/index.php',
     'dashboard/index.php',
@@ -94,7 +97,7 @@ if (!is_array($routes)) {
     throw new RuntimeException('Route table did not return an array.');
 }
 $paths = [
-    '/', '/login', '/register', '/logout', '/dashboard', '/profile',
+    '/', '/book', '/login', '/register', '/forgot-password', '/reset-password', '/logout', '/dashboard', '/profile',
     '/loans', '/reservations',
     '/manage/categories', '/manage/authors', '/manage/members', '/manage/books',
     '/manage/copies', '/manage/returns', '/manage/reservations',
