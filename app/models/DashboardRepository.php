@@ -12,7 +12,7 @@ final class DashboardRepository
         $statement->execute(['member_id' => $memberId]); $stats = array_merge($stats, $statement->fetch() ?: []);
         $statement = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE member_id = :member_id AND status IN ('pending', 'ready')");
         $statement->execute(['member_id' => $memberId]); $stats['reservations'] = (int) $statement->fetchColumn();
-        $statement = $this->db->prepare('SELECT COALESCE(SUM(fine_amount), 0) FROM loans WHERE member_id = :member_id AND fine_amount > 0');
+        $statement = $this->db->prepare("SELECT COALESCE(SUM(fine_amount), 0) FROM loans WHERE member_id = :member_id AND fine_status = 'assessed'");
         $statement->execute(['member_id' => $memberId]); $stats['fines'] = (float) $statement->fetchColumn();
         return $stats;
     }

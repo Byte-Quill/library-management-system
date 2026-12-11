@@ -178,8 +178,9 @@ final class LoanRepository
             if (!$loan || $loan['returned_at'] !== null) throw new InvalidArgumentException('This loan has already been returned.');
             $lateDays = max(0, (int) $loan['late_days'] - $fine['grace_days']);
             $amount = min($fine['max_amount'], $lateDays * $fine['daily_rate']);
-            $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fine, returned_by = :returned_by WHERE id = :id AND returned_at IS NULL');
+            $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fine, fine_status = :fine_status, returned_by = :returned_by WHERE id = :id AND returned_at IS NULL');
             $update->bindValue(':fine', number_format($amount, 2, '.', ''));
+            $update->bindValue(':fine_status', $amount > 0 ? 'assessed' : 'none');
             $update->bindValue(':returned_by', $returnedBy, $returnedBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $update->bindValue(':id', $loanId, PDO::PARAM_INT);
             $update->execute();
