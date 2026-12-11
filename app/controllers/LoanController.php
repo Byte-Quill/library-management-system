@@ -10,7 +10,6 @@ final class LoanController
     public function member(): void
     {
         $user = AuthorizationMiddleware::requireRole(['member']); $error = null; $success = null;
-        $this->loans->refreshReservations();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { try { verify_csrf($_POST['csrf_token'] ?? null); if (($_POST['action'] ?? '') === 'renew') { $this->loans->renew((int) $user['id'], str_param($_POST['loan_id'] ?? '')); $success = 'Book renewed.'; } elseif (($_POST['action'] ?? '') === 'borrow_accession') { $this->loans->borrowByAccession((int) $user['id'], str_param($_POST['accession_number'] ?? '')); $success = 'Book borrowed.'; } else { $this->loans->issue((int) $user['id'], str_param($_POST['copy_id'] ?? '')); $success = 'Book borrowed.'; } } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to complete this request.'; } }
         $loans = $this->loans->activeForMember((int) $user['id']); $availableCopies = $this->loans->availableCopies((int) $user['id']); require dirname(__DIR__) . '/views/loans/member.php';
     }

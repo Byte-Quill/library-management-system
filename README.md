@@ -162,6 +162,8 @@ Schema changes after the initial install ship as numbered files in `database/` (
 
 All application timestamps are UTC: the PDO connection sets `time_zone = '+00:00'` (`app/config/database.php`), and `DATETIME` and `TIMESTAMP` columns are both read/written in that zone. When enabling this on an existing database, do it during a maintenance window — rows written before the change were recorded in the previous server timezone offset.
 
+Reservation expiry and promotion run on a schedule, not on page views. Add a cron entry such as `*/5 * * * * php /path/to/project/scripts/tick.php` (adjust the path). Returns and reservation cancellations also trigger the same refresh inline.
+
 ## SVG Icons
 
 Icons are provided by `app/helpers/icons.php` through an allowlist of known icon names. The helper returns fixed inline SVG markup with `aria-hidden="true"`; it does not accept arbitrary SVG input. Use icons for familiar controls such as logout, search, navigation, and status actions, with visible text or an accessible label where the meaning is not obvious.

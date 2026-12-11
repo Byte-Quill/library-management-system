@@ -21,5 +21,7 @@ final class ReservationService
     {
         $id = filter_var($reservationId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false || !$this->reservations->cancel($id, $memberId)) throw new InvalidArgumentException('This reservation cannot be cancelled.');
+        // A cancelled ready hold may free a copy for the next member.
+        try { $this->reservations->expireAndPromote(); } catch (Throwable $exception) { error_log($exception->__toString()); }
     }
 }
