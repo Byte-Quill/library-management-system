@@ -86,6 +86,9 @@ final class AuthController
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)
             || ($mode === 'register' && ($name === '' || strlen($name) > 120))
             || strlen($password) < 8 || strlen($password) > 4096) {
+            if ($mode === 'register') {
+                $this->recordFailedRegistration($email);
+            }
             return 'Please provide valid details. Passwords must contain at least 8 characters.';
         }
 
@@ -113,11 +116,19 @@ final class AuthController
             header('Location: /dashboard', true, 303);
             exit;
         } catch (InvalidArgumentException $exception) {
+            if ($mode === 'register') {
+                $this->recordFailedRegistration($email);
+            }
             return $exception->getMessage();
         } catch (Throwable $exception) {
             error_log($exception->__toString());
             return 'Unable to complete this request.';
         }
+    }
+
+    private function recordFailedRegistration(string $email): void
+    {
+        $this->audits->record(null, 'register_failed', 'user', null, ['email_hash' => hash('sha256', strtolower(trim($email)))]);
     }
 
     private function handleReset(string $mode): void
@@ -159,7 +170,8 @@ final class AuthController
         try {
             $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45) ?: null;
             if ($mode === 'register') {
-                return $this->audits->countRecentFailures('user_registered', $ip, null, self::REGISTER_WINDOW) >= self::REGISTER_MAX_ATTEMPTS;
+                return $this->audits->countRecentFailures('user_registered', $ip, null, self::REGISTER_WINDOW) >= self::REGISTER_MAX_ATTEMPTS
+                    || $this->audits->countRecentFailures('register_failed', $ip, null, self::REGISTER_WINDOW) >= self::REGISTER_MAX_ATTEMPTS;
             }
             $emailHash = $email === '' ? null : hash('sha256', strtolower(trim($email)));
             if ($emailHash !== null
