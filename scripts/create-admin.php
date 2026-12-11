@@ -50,43 +50,48 @@ if ($name === '' || mb_strlen($name, 'UTF-8') > 120 || !filter_var($email, FILTE
     fwrite(STDERR, "A valid name and email are required.\n");
     exit(1);
 }
-if (strlen($password) < 8 || strlen($password) > 4096) {
+if (mb_strlen($password, 'UTF-8') < 8 || mb_strlen($password, 'UTF-8') > 4096) {
     fwrite(STDERR, "Password must contain at least 8 characters.\n");
     exit(1);
 }
 
-$db = database($config);
+try {
+    $db = database($config);
 
-$role = $db->prepare("SELECT id FROM roles WHERE name = 'administrator'");
-$role->execute();
-$roleId = $role->fetchColumn();
-if ($roleId === false) {
-    fwrite(STDERR, "Administrator role not found. Run scripts/setup-db.sh first.\n");
+    $role = $db->prepare("SELECT id FROM roles WHERE name = 'administrator'");
+    $role->execute();
+    $roleId = $role->fetchColumn();
+    if ($roleId === false) {
+        fwrite(STDERR, "Administrator role not found. Run scripts/setup-db.sh first.\n");
+        exit(1);
+    }
+
+    $existingAdmin = $db->prepare(
+        "SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'administrator'"
+    );
+    $existingAdmin->execute();
+    if ((int) $existingAdmin->fetchColumn() > 0) {
+        fwrite(STDERR, "An administrator account already exists. Refusing to create another.\n");
+        exit(1);
+    }
+
+    $existingEmail = $db->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+    $existingEmail->execute(['email' => $email]);
+    if ($existingEmail->fetchColumn() !== false) {
+        fwrite(STDERR, "An account with that email already exists.\n");
+        exit(1);
+    }
+
+    $db->prepare('INSERT INTO users (role_id, name, email, password_hash) VALUES (:role_id, :name, :email, :password_hash)')
+        ->execute([
+            'role_id' => $roleId,
+            'name' => $name,
+            'email' => $email,
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+        ]);
+} catch (Throwable $exception) {
+    fwrite(STDERR, "Unable to create administrator.\n");
     exit(1);
 }
-
-$existingAdmin = $db->prepare(
-    "SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'administrator'"
-);
-$existingAdmin->execute();
-if ((int) $existingAdmin->fetchColumn() > 0) {
-    fwrite(STDERR, "An administrator account already exists. Refusing to create another.\n");
-    exit(1);
-}
-
-$existingEmail = $db->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
-$existingEmail->execute(['email' => $email]);
-if ($existingEmail->fetchColumn() !== false) {
-    fwrite(STDERR, "An account with that email already exists.\n");
-    exit(1);
-}
-
-$db->prepare('INSERT INTO users (role_id, name, email, password_hash) VALUES (:role_id, :name, :email, :password_hash)')
-    ->execute([
-        'role_id' => $roleId,
-        'name' => $name,
-        'email' => $email,
-        'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-    ]);
 
 echo "Administrator account created for {$email}.\n";

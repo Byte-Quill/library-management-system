@@ -22,6 +22,11 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
-(new ReservationService(new ReservationRepository(database($config))))->refresh();
+try {
+    (new ReservationService(new ReservationRepository(database($config))))->refresh();
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Reservation maintenance failed: ' . $exception->getMessage() . "\n");
+    exit(1);
+}
 
 echo "Reservation maintenance complete.\n";
