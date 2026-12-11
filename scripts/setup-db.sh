@@ -55,7 +55,7 @@ run_mysql() {
 }
 
 # Create database if needed
-run_mysql -e "CREATE DATABASE IF NOT EXISTS \`$DATABASE\`;"
+run_mysql -e "CREATE DATABASE IF NOT EXISTS \`$DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # Import schema and seed data
 run_mysql "$DATABASE" < database/001_schema.sql
