@@ -34,4 +34,25 @@ final class AuditRepository
     {
         return (int) $this->db->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();
     }
+
+    public function countRecent(string $action, ?string $ipAddress, ?string $emailHash, int $windowSeconds): int
+    {
+        $conditions = ['action = :action', 'created_at > DATE_SUB(NOW(), INTERVAL :window SECOND)'];
+        $parameters = ['action' => $action];
+        if ($ipAddress !== null && $ipAddress !== '') {
+            $conditions[] = 'ip_address = :ip';
+            $parameters['ip'] = $ipAddress;
+        }
+        if ($emailHash !== null && $emailHash !== '') {
+            $conditions[] = "JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.email_hash')) = :email_hash";
+            $parameters['email_hash'] = $emailHash;
+        }
+        $statement = $this->db->prepare('SELECT COUNT(*) FROM audit_logs WHERE ' . implode(' AND ', $conditions));
+        foreach ($parameters as $name => $value) {
+            $statement->bindValue(':' . $name, $value);
+        }
+        $statement->bindValue(':window', $windowSeconds, PDO::PARAM_INT);
+        $statement->execute();
+        return (int) $statement->fetchColumn();
+    }
 }

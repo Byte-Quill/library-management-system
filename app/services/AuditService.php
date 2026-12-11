@@ -12,6 +12,11 @@ final class AuditService
         try { $this->audits->record($userId, $action, $entityType, $entityId, $metadata); } catch (Throwable $exception) { error_log($exception->__toString()); }
     }
 
+    public function countRecentFailures(string $action, ?string $ipAddress, ?string $emailHash, int $windowSeconds): int
+    {
+        return $this->audits->countRecent($action, $ipAddress, $emailHash, $windowSeconds);
+    }
+
     public function page(int $page): array
     {
         $perPage = 25;

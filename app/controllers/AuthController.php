@@ -56,13 +56,13 @@ final class AuthController
     {
         verify_csrf($_POST['csrf_token'] ?? null);
 
-        if ($this->isThrottled($mode)) {
-            return 'Too many attempts. Please try again later.';
-        }
-
         $name = trim(str_param($_POST['name'] ?? ''));
         $email = trim(str_param($_POST['email'] ?? ''));
         $password = str_param($_POST['password'] ?? '');
+
+        if ($this->isThrottled($mode, $email)) {
+            return 'Too many attempts. Please try again later.';
+        }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)
             || ($mode === 'register' && ($name === '' || strlen($name) > 120))
@@ -101,8 +101,29 @@ final class AuthController
         }
     }
 
-    private function isThrottled(string $mode): bool
+    private function isThrottled(string $mode, string $email = ''): bool
     {
+        // Server-side throttle keyed by account email and source IP, backed
+        // by audit_logs. Session counters alone are bypassed by dropping
+        // the session cookie, so they are only a fallback if the DB query
+        // itself fails. The per-IP login threshold is tripled to reduce
+        // collateral lockout behind shared NAT addresses.
+        try {
+            $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45) ?: null;
+            if ($mode === 'register') {
+                return $this->audits->countRecentFailures('user_registered', $ip, null, self::REGISTER_WINDOW) >= self::REGISTER_MAX_ATTEMPTS;
+            }
+            $emailHash = $email === '' ? null : hash('sha256', strtolower(trim($email)));
+            if ($emailHash !== null
+                && $this->audits->countRecentFailures('login_failed', null, $emailHash, self::LOGIN_WINDOW) >= self::LOGIN_MAX_ATTEMPTS) {
+                return true;
+            }
+            return $ip !== null
+                && $this->audits->countRecentFailures('login_failed', $ip, null, self::LOGIN_WINDOW) >= self::LOGIN_MAX_ATTEMPTS * 3;
+        } catch (Throwable $exception) {
+            error_log($exception->__toString());
+        }
+
         if (count($this->recentAttempts('login_attempts', self::LOGIN_WINDOW)) >= self::LOGIN_MAX_ATTEMPTS) {
             return true;
         }
