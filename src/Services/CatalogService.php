@@ -37,7 +37,7 @@ final class CatalogService
     {
         $requestedPage = (int) ($input['page'] ?? 1);
         $filters = [
-            'query' => trim(str_param($input['q'] ?? '')),
+            'query' => mb_substr(trim(str_param($input['q'] ?? '')), 0, 100, 'UTF-8'),
             'category_id' => filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null,
             'language' => trim(str_param($input['language'] ?? '')),
             'publication_year' => filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null,

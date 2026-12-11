@@ -37,6 +37,24 @@ final class BookManagementService
         }
     }
 
+    private function validatedOptionalInt(array $input, string $key, int $min, int $max, string $label): ?int
+    {
+        if (!isset($input[$key])) {
+            return null;
+        }
+        if (!is_scalar($input[$key]) || trim((string) $input[$key]) === '') {
+            if (!is_scalar($input[$key])) {
+                throw new InvalidArgumentException("{$label} must be a valid number.");
+            }
+            return null;
+        }
+        $value = filter_var($input[$key], FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+        if ($value === false) {
+            throw new InvalidArgumentException("{$label} must be a valid number.");
+        }
+        return $value;
+    }
+
     public function create(array $input, array $files = []): void
     {
         $title = trim(str_param($input['title'] ?? ''));
@@ -45,18 +63,24 @@ final class BookManagementService
         if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
         }
-        $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;
-        $pages = filter_var($input['page_count'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]) ?: null;
+        $isbn = trim(str_param($input['isbn'] ?? ''));
+        $publisher = trim(str_param($input['publisher'] ?? ''));
+        $description = trim(str_param($input['description'] ?? ''));
+        if (mb_strlen($publisher, 'UTF-8') > 180 || mb_strlen($isbn, 'UTF-8') > 32 || mb_strlen($description, 'UTF-8') > 10000) {
+            throw new InvalidArgumentException('Publisher, ISBN, or description is too long.');
+        }
+        $year = $this->validatedOptionalInt($input, 'publication_year', 1, 9999, 'Publication year');
+        $pages = $this->validatedOptionalInt($input, 'page_count', 1, 100000, 'Page count');
         $categoryId = filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
         $this->assertRefsActive($categoryId, $authorIds);
         $cover = $this->uploads->store($files['cover'] ?? []);
         try {
             $this->books->create([
                 'category_id' => $categoryId,
-                'title' => $title, 'isbn' => trim(str_param($input['isbn'] ?? '')) ?: null,
-                'publisher' => trim(str_param($input['publisher'] ?? '')) ?: null,
+                'title' => $title, 'isbn' => $isbn !== '' ? $isbn : null,
+                'publisher' => $publisher !== '' ? $publisher : null,
                 'publication_year' => $year,
-                'language' => $language, 'description' => trim(str_param($input['description'] ?? '')) ?: null,
+                'language' => $language, 'description' => $description !== '' ? $description : null,
                 'page_count' => $pages,
                 'cover_path' => $cover,
             ], $authorIds);
@@ -83,18 +107,24 @@ final class BookManagementService
         if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
         }
-        $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;
-        $pages = filter_var($input['page_count'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]) ?: null;
+        $isbn = trim(str_param($input['isbn'] ?? ''));
+        $publisher = trim(str_param($input['publisher'] ?? ''));
+        $description = trim(str_param($input['description'] ?? ''));
+        if (mb_strlen($publisher, 'UTF-8') > 180 || mb_strlen($isbn, 'UTF-8') > 32 || mb_strlen($description, 'UTF-8') > 10000) {
+            throw new InvalidArgumentException('Publisher, ISBN, or description is too long.');
+        }
+        $year = $this->validatedOptionalInt($input, 'publication_year', 1, 9999, 'Publication year');
+        $pages = $this->validatedOptionalInt($input, 'page_count', 1, 100000, 'Page count');
         $categoryId = filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
         $this->assertRefsActive($categoryId, $authorIds);
         $cover = $this->uploads->store($files['cover'] ?? []);
         try {
             $this->books->update($bookId, [
                 'category_id' => $categoryId,
-                'title' => $title, 'isbn' => trim(str_param($input['isbn'] ?? '')) ?: null,
-                'publisher' => trim(str_param($input['publisher'] ?? '')) ?: null,
+                'title' => $title, 'isbn' => $isbn !== '' ? $isbn : null,
+                'publisher' => $publisher !== '' ? $publisher : null,
                 'publication_year' => $year,
-                'language' => $language, 'description' => trim(str_param($input['description'] ?? '')) ?: null,
+                'language' => $language, 'description' => $description !== '' ? $description : null,
                 'page_count' => $pages,
             ], $authorIds, $cover);
         } catch (Throwable $exception) {
