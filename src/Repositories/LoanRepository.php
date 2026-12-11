@@ -156,7 +156,7 @@ final class LoanRepository
             if ((int) $loan['renewals_count'] >= $maxRenewals) {
                 throw new InvalidArgumentException('This loan has reached the renewal limit.');
             }
-            $queued = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND status IN ('pending', 'ready')");
+            $queued = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND status IN ('pending', 'ready') FOR UPDATE");
             $queued->execute(['book_id' => $loan['book_id']]);
             if ((int) $queued->fetchColumn() > 0) {
                 throw new InvalidArgumentException('This title is reserved by another member and cannot be renewed.');
