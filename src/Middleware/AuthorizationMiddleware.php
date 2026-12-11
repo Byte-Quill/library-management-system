@@ -40,6 +40,15 @@ final class AuthorizationMiddleware
             header('Location: /login', true, 303);
             exit;
         }
+        // Sessions authenticated before the last password change are stale.
+        $changedAt = $fresh['password_changed_at'] ?? null;
+        $authAt = (int) ($_SESSION['created_at'] ?? 0);
+        if ($changedAt !== null && $authAt > 0 && $authAt < strtotime((string) $changedAt)) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+            header('Location: /login', true, 303);
+            exit;
+        }
         unset($fresh['password_hash']);
         $_SESSION['user'] = $fresh;
         return $fresh;

@@ -92,6 +92,11 @@ if [ "$FINE_COLUMN_COUNT" -eq 4 ] && [ "$FINE_FK_COUNT" -eq 1 ]; then
   run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('007');"
 fi
 
+HAS_PW_CHANGED=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'password_changed_at';")
+if [ "$HAS_PW_CHANGED" -gt 0 ]; then
+  run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('008');"
+fi
+
 for file in database/0*.sql; do
   version="$(basename "$file" | cut -d_ -f1)"
   if [ "$version" -lt 4 ]; then

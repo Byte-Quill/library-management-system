@@ -11,7 +11,7 @@ final class UserRepository
 
     public function find(int $id): ?array
     {
-        $statement = $this->db->prepare('SELECT u.id, u.name, u.email, u.password_hash, u.status, r.name AS role FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE u.id = :id LIMIT 1');
+        $statement = $this->db->prepare('SELECT u.id, u.name, u.email, u.password_hash, u.status, u.password_changed_at, r.name AS role FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE u.id = :id LIMIT 1');
         $statement->execute(['id' => $id]);
         return $statement->fetch() ?: null;
     }
@@ -29,7 +29,7 @@ final class UserRepository
             $statement = $this->db->prepare('UPDATE users SET name = :name, email = :email WHERE id = :id AND status = \'active\'');
             $statement->execute(['name' => $name, 'email' => $email, 'id' => $id]);
         } else {
-            $statement = $this->db->prepare('UPDATE users SET name = :name, email = :email, password_hash = :password_hash WHERE id = :id AND status = \'active\'');
+            $statement = $this->db->prepare('UPDATE users SET name = :name, email = :email, password_hash = :password_hash, password_changed_at = NOW() WHERE id = :id AND status = \'active\'');
             $statement->execute(['name' => $name, 'email' => $email, 'password_hash' => $passwordHash, 'id' => $id]);
         }
         return $statement->rowCount() === 1;

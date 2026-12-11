@@ -27,6 +27,6 @@ final class ProfileService
         }
         if (!$this->users->updateProfile($id, $name, $email, $passwordHash)) throw new InvalidArgumentException('Your account could not be updated.');
         $this->audits?->record($id, 'profile_updated', 'user', $id, ['password_changed' => $passwordHash !== null, 'email_changed' => $emailChanged]);
-        return ['id' => $id, 'name' => $name, 'email' => $email, 'role' => $user['role'] ?? 'member'];
+        return ['id' => $id, 'name' => $name, 'email' => $email, 'role' => $user['role'] ?? 'member', 'password_changed' => $passwordHash !== null];
     }
 }
