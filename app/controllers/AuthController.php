@@ -22,6 +22,16 @@ final class AuthController
         $this->handle('register');
     }
 
+    public function forgotPassword(): void
+    {
+        $this->handleReset('forgot');
+    }
+
+    public function resetPassword(): void
+    {
+        $this->handleReset('reset');
+    }
+
     public function logout(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -40,7 +50,8 @@ final class AuthController
     private function handle(string $mode): void
     {
         $error = null;
-        $notice = ($mode === 'login' && isset($_GET['registered'])) ? 'Registration complete. You can now log in.' : null;
+        $notice = ($mode === 'login' && isset($_GET['registered'])) ? 'Registration complete. You can now log in.'
+            : (($mode === 'login' && isset($_GET['reset'])) ? 'Password updated. You can now log in.' : null);
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $error = $this->processSubmission($mode);
@@ -99,6 +110,35 @@ final class AuthController
             error_log($exception->__toString());
             return 'Unable to complete this request.';
         }
+    }
+
+    private function handleReset(string $mode): void
+    {
+        $error = null;
+        $success = null;
+        $token = str_param($_GET['token'] ?? '');
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            verify_csrf($_POST['csrf_token'] ?? null);
+            try {
+                if ($mode === 'forgot') {
+                    $this->auth->requestPasswordReset(str_param($_POST['email'] ?? ''));
+                    $success = 'If an account exists for that email, a reset link has been sent.';
+                } else {
+                    $token = str_param($_POST['token'] ?? '');
+                    $this->auth->resetPassword($token, str_param($_POST['password'] ?? ''));
+                    header('Location: /login?reset=1', true, 303);
+                    exit;
+                }
+            } catch (InvalidArgumentException $exception) {
+                $error = $exception->getMessage();
+            } catch (Throwable $exception) {
+                error_log($exception->__toString());
+                $error = 'Unable to complete this request.';
+            }
+        }
+
+        require dirname(__DIR__) . '/views/auth/' . $mode . '.php';
     }
 
     private function isThrottled(string $mode, string $email = ''): bool

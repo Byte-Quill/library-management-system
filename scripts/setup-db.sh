@@ -60,5 +60,6 @@ run_mysql -e "CREATE DATABASE IF NOT EXISTS \`$DATABASE\`;"
 # Import schema and seed data
 run_mysql "$DATABASE" < database/001_schema.sql
 run_mysql "$DATABASE" < database/002_seed.sql
+run_mysql "$DATABASE" < database/003_password_resets.sql
 
 echo "Database bootstrap complete."

@@ -23,5 +23,6 @@ require dirname(__DIR__) . '/partials/layout-top.php';
         <button type="submit"><?= e($isLogin ? 'Log in' : 'Register') ?></button>
     </form>
     <p><?= $isLogin ? 'New here? <a href="/register">Create an account</a>.' : 'Already a member? <a href="/login">Log in</a>.' ?></p>
+    <?php if ($isLogin): ?><p><a href="/forgot-password">Forgot your password?</a></p><?php endif; ?>
     <p><a href="/">Back to catalog</a></p>
 <?php require dirname(__DIR__) . '/partials/layout-bottom.php'; ?>

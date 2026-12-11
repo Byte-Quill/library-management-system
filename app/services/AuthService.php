@@ -73,4 +73,63 @@ final class AuthService
         $this->audits?->record((int) $user['id'], 'login_succeeded', 'user', (int) $user['id']);
         return $user;
     }
+
+    public function requestPasswordReset(string $email): void
+    {
+        $email = strtolower(trim($email));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+        $statement = $this->db->prepare("SELECT id FROM users WHERE email = :email AND status = 'active' LIMIT 1");
+        $statement->execute(['email' => $email]);
+        $userId = $statement->fetchColumn();
+        if ($userId === false) {
+            return;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare('DELETE FROM password_resets WHERE user_id = :user_id')->execute(['user_id' => (int) $userId]);
+            $this->db->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (:user_id, :token_hash, DATE_ADD(NOW(), INTERVAL 1 HOUR))')
+                ->execute(['user_id' => (int) $userId, 'token_hash' => hash('sha256', $token)]);
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
+        $baseUrl = rtrim(env('APP_URL', ''), '/');
+        $link = $baseUrl . '/reset-password?token=' . $token;
+        @mail($email, 'Reset your Digital Library password', "Use this link to reset your password (expires in 1 hour):\n{$link}\nIf you did not request this, ignore this email.\n");
+        $this->audits?->record((int) $userId, 'password_reset_requested', 'user', (int) $userId);
+    }
+
+    public function resetPassword(string $token, string $password): void
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            throw new InvalidArgumentException('Invalid or expired reset link.');
+        }
+        if (strlen($password) < 8 || strlen($password) > 4096) {
+            throw new InvalidArgumentException('Passwords must contain at least 8 characters.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare('SELECT id, user_id, used_at, (expires_at <= NOW()) AS expired FROM password_resets WHERE token_hash = :token_hash FOR UPDATE');
+            $statement->execute(['token_hash' => hash('sha256', $token)]);
+            $row = $statement->fetch();
+            if (!$row || $row['used_at'] !== null || (int) $row['expired'] === 1) {
+                throw new InvalidArgumentException('Invalid or expired reset link.');
+            }
+            $this->db->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id')
+                ->execute(['password_hash' => password_hash($password, PASSWORD_DEFAULT), 'id' => $row['user_id']]);
+            $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id')->execute(['id' => $row['id']]);
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+        $this->audits?->record((int) $row['user_id'], 'password_reset_completed', 'user', (int) $row['user_id']);
+    }
 }

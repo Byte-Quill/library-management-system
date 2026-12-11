@@ -29,6 +29,16 @@ return [
         $audits = new AuditService(new AuditRepository($db));
         (new AuthController(new AuthService($db, $audits), $audits))->register();
     },
+    '/forgot-password' => static function (array $config): void {
+        $db = database($config);
+        $audits = new AuditService(new AuditRepository($db));
+        (new AuthController(new AuthService($db, $audits), $audits))->forgotPassword();
+    },
+    '/reset-password' => static function (array $config): void {
+        $db = database($config);
+        $audits = new AuditService(new AuditRepository($db));
+        (new AuthController(new AuthService($db, $audits), $audits))->resetPassword();
+    },
     '/logout' => static function (array $config): void {
         $db = database($config);
         $audits = new AuditService(new AuditRepository($db));
