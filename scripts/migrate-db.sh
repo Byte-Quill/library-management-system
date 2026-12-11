@@ -73,6 +73,18 @@ if [ "$HAS_RENEWALS" -gt 0 ]; then
   run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('004');"
 fi
 
+# Same seeding for later migrations whose columns fresh 001 installs
+# already contain (006 returned_by, 007 fine_status).
+HAS_RETURNED_BY=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'loans' AND COLUMN_NAME = 'returned_by';")
+if [ "$HAS_RETURNED_BY" -gt 0 ]; then
+  run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('006');"
+fi
+
+HAS_FINE_STATUS=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'loans' AND COLUMN_NAME = 'fine_status';")
+if [ "$HAS_FINE_STATUS" -gt 0 ]; then
+  run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('007');"
+fi
+
 for file in database/0*.sql; do
   version="$(basename "$file" | cut -d_ -f1)"
   if [ "$version" -lt 4 ]; then
