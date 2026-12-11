@@ -28,7 +28,23 @@ final class LoanService
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
         $this->loans->renew($memberId, $id, $this->config['loan_days'], (int) ($this->config['max_renewals'] ?? 1));
     }
-    public function activeForReturn(): array { return $this->loans->activeForReturn(); }
+    public function borrowByAccession(int $memberId, string $accession): void
+    {
+        $accession = trim($accession);
+        if ($accession === '') throw new InvalidArgumentException('An accession number is required.');
+        $copyId = $this->loans->findAvailableCopyIdByAccession($memberId, $accession);
+        if ($copyId === null) throw new InvalidArgumentException('No available copy found for that accession number.');
+        $this->issue($memberId, (string) $copyId);
+    }
+    public function returnByAccession(string $accession): void
+    {
+        $accession = trim($accession);
+        if ($accession === '') throw new InvalidArgumentException('An accession number is required.');
+        $loanId = $this->loans->findActiveLoanIdByAccession($accession);
+        if ($loanId === null) throw new InvalidArgumentException('No active loan found for that accession number.');
+        $this->returnLoan((string) $loanId);
+    }
+    public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
     public function returnLoan(string $loanId): void
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

@@ -138,9 +138,34 @@ final class LoanRepository
         }
     }
 
-    public function activeForReturn(): array
+    public function activeForReturn(?string $search = null): array
     {
-        return $this->db->query("SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.returned_at IS NULL ORDER BY l.due_at")->fetchAll();
+        $sql = "SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.returned_at IS NULL";
+        $parameters = [];
+        if ($search !== null && trim($search) !== '') {
+            $like = '%' . addcslashes(trim($search), '%_\\') . '%';
+            $sql .= ' AND (c.accession_number LIKE :q_accession OR b.title LIKE :q_title OR u.name LIKE :q_member)';
+            $parameters = ['q_accession' => $like, 'q_title' => $like, 'q_member' => $like];
+        }
+        $statement = $this->db->prepare($sql . ' ORDER BY l.due_at');
+        $statement->execute($parameters);
+        return $statement->fetchAll();
+    }
+
+    public function findActiveLoanIdByAccession(string $accession): ?int
+    {
+        $statement = $this->db->prepare('SELECT l.id FROM loans l INNER JOIN book_copies c ON c.id = l.copy_id WHERE c.accession_number = :accession AND l.returned_at IS NULL LIMIT 1');
+        $statement->execute(['accession' => $accession]);
+        $id = $statement->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    public function findAvailableCopyIdByAccession(int $memberId, string $accession): ?int
+    {
+        $statement = $this->db->prepare("SELECT c.id FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND c.accession_number = :accession AND (c.status = 'available' OR (c.status = 'reserved' AND EXISTS (SELECT 1 FROM reservations r WHERE r.book_id = c.book_id AND r.member_id = :member_id AND r.status = 'ready'))) LIMIT 1");
+        $statement->execute(['accession' => $accession, 'member_id' => $memberId]);
+        $id = $statement->fetchColumn();
+        return $id === false ? null : (int) $id;
     }
 
     public function returnLoan(int $loanId, array $fine): void
