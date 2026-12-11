@@ -37,4 +37,18 @@ final class UserRepository
         $statement->execute();
         return $statement->fetchAll() ?: [];
     }
+
+    public function allMembersWithStatus(): array
+    {
+        $statement = $this->db->prepare("SELECT u.id, u.name, u.email, u.created_at, u.status FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'member' AND u.status IN ('active', 'suspended') ORDER BY u.created_at DESC");
+        $statement->execute();
+        return $statement->fetchAll() ?: [];
+    }
+
+    public function setMemberStatus(int $id, string $status): bool
+    {
+        $statement = $this->db->prepare("UPDATE users u SET u.status = :status WHERE u.id = :id AND u.status <> :status AND EXISTS (SELECT 1 FROM roles r WHERE r.id = u.role_id AND r.name = 'member')");
+        $statement->execute(['status' => $status, 'id' => $id]);
+        return $statement->rowCount() === 1;
+    }
 }

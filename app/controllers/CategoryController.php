@@ -18,6 +18,12 @@ final class CategoryController
                 if (($_POST['action'] ?? '') === 'archive') {
                     $this->categories->archive((string) ($_POST['id'] ?? ''));
                     $success = 'Category archived.';
+                } elseif (($_POST['action'] ?? '') === 'unarchive') {
+                    $this->categories->unarchive((string) ($_POST['id'] ?? ''));
+                    $success = 'Category reactivated.';
+                } elseif (($_POST['action'] ?? '') === 'rename') {
+                    $this->categories->rename((string) ($_POST['id'] ?? ''), (string) ($_POST['name'] ?? ''));
+                    $success = 'Category updated.';
                 } else {
                     $this->categories->create((string) ($_POST['name'] ?? ''));
                     $success = 'Category created.';
@@ -27,7 +33,7 @@ final class CategoryController
                 error_log($exception->__toString());
             }
         }
-        $categories = $this->categories->list();
+        $categories = $this->categories->listWithStatus();
         require dirname(__DIR__) . '/views/categories/index.php';
     }
 }

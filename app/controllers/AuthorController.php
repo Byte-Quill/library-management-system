@@ -18,6 +18,12 @@ final class AuthorController
                 if (($_POST['action'] ?? '') === 'archive') {
                     $this->authors->archive((string) ($_POST['id'] ?? ''));
                     $success = 'Author archived.';
+                } elseif (($_POST['action'] ?? '') === 'unarchive') {
+                    $this->authors->unarchive((string) ($_POST['id'] ?? ''));
+                    $success = 'Author reactivated.';
+                } elseif (($_POST['action'] ?? '') === 'rename') {
+                    $this->authors->rename((string) ($_POST['id'] ?? ''), (string) ($_POST['name'] ?? ''));
+                    $success = 'Author updated.';
                 } else {
                     $this->authors->create((string) ($_POST['name'] ?? ''));
                     $success = 'Author created.';
@@ -27,7 +33,7 @@ final class AuthorController
                 error_log($exception->__toString());
             }
         }
-        $authors = $this->authors->list();
+        $authors = $this->authors->listWithStatus();
         require dirname(__DIR__) . '/views/authors/index.php';
     }
 }

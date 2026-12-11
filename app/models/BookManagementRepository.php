@@ -30,6 +30,53 @@ final class BookManagementRepository
         }
     }
 
+    public function find(int $id): ?array
+    {
+        $statement = $this->db->prepare('SELECT id, category_id, title, isbn, publisher, publication_year, language, description, page_count, cover_path, status FROM books WHERE id = :id LIMIT 1');
+        $statement->execute(['id' => $id]);
+        $book = $statement->fetch();
+        return $book ?: null;
+    }
+
+    public function authorIds(int $bookId): array
+    {
+        $statement = $this->db->prepare('SELECT author_id FROM book_authors WHERE book_id = :book_id ORDER BY author_id');
+        $statement->execute(['book_id' => $bookId]);
+        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function update(int $id, array $book, array $authorIds, ?string $cover): void
+    {
+        $this->db->beginTransaction();
+        try {
+            if ($cover !== null) {
+                $statement = $this->db->prepare('UPDATE books SET category_id = :category_id, title = :title, isbn = :isbn, publisher = :publisher, publication_year = :publication_year, language = :language, description = :description, page_count = :page_count, cover_path = :cover_path WHERE id = :id');
+                $book['cover_path'] = $cover;
+            } else {
+                $statement = $this->db->prepare('UPDATE books SET category_id = :category_id, title = :title, isbn = :isbn, publisher = :publisher, publication_year = :publication_year, language = :language, description = :description, page_count = :page_count WHERE id = :id');
+                unset($book['cover_path']);
+            }
+            $book['id'] = $id;
+            $statement->execute($book);
+            $this->db->prepare('DELETE FROM book_authors WHERE book_id = :book_id')->execute(['book_id' => $id]);
+            $authors = $this->db->prepare('INSERT INTO book_authors (book_id, author_id) VALUES (:book_id, :author_id)');
+            foreach ($authorIds as $authorId) {
+                $authors->execute(['book_id' => $id, 'author_id' => $authorId]);
+            }
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function unarchive(int $id): bool
+    {
+        $statement = $this->db->prepare("UPDATE books SET status = 'active' WHERE id = :id AND status = 'archived'");
+        $statement->execute(['id' => $id]);
+        return $statement->rowCount() === 1;
+    }
+
     public function archive(int $id): bool
     {
         $this->db->beginTransaction();

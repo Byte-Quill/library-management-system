@@ -13,9 +13,14 @@ final class BookManagementController
             try {
                 verify_csrf($_POST['csrf_token'] ?? null);
                 if (($_POST['action'] ?? '') === 'archive') { $this->books->archive((string) ($_POST['id'] ?? '')); $success = 'Book archived.'; }
+                elseif (($_POST['action'] ?? '') === 'unarchive') { $this->books->unarchive((string) ($_POST['id'] ?? '')); $success = 'Book reactivated.'; }
+                elseif (($_POST['action'] ?? '') === 'edit') { $this->books->update((string) ($_POST['id'] ?? ''), $_POST, $_FILES); $success = 'Book updated.'; }
                 else { $this->books->create($_POST, $_FILES); $success = 'Book created.'; }
             } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to update books.'; error_log($exception->__toString()); }
         }
+        $editingBook = null; $editingAuthorIds = [];
+        $editId = filter_var($_GET['edit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($editId !== false) { $editingBook = $this->books->find($editId); if ($editingBook !== null) $editingAuthorIds = $this->books->authorIds($editId); }
         $books = $this->books->all(); $categories = $this->categories->all(); $authors = $this->authors->all();
         require dirname(__DIR__) . '/views/books/index.php';
     }
