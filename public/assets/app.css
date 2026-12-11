@@ -260,6 +260,10 @@ textarea {
   padding: 0.5rem 0.25rem;
 }
 
+.auth-card h1 {
+  font-size: clamp(2rem, 8vw, 2.75rem);
+}
+
 .auth-card {
   display: grid;
   gap: var(--space-md);
