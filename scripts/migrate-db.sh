@@ -63,6 +63,10 @@ run_mysql() {
 run_mysql "$DATABASE" -e "CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(20) PRIMARY KEY, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 001-003 are the setup-db.sh baseline (idempotent, safe to re-import).
+# Import 003 explicitly: existing databases created before SEC-002 may
+# not have password_resets yet, and seeding 003 as applied without
+# importing it would leave the table missing (BUG-05).
+run_mysql "$DATABASE" < database/003_password_resets.sql
 run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('001'), ('002'), ('003');"
 
 # 004 was previously applied manually on some existing databases (and is
