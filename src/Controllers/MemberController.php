@@ -42,6 +42,6 @@ final class MemberController
             }
         }
         $membersPage = $this->members->page((int) ($_GET['page'] ?? 1)); $members = $membersPage['members']; $listPage = $membersPage['page']; $listPages = $membersPage['pages']; $listTotal = $membersPage['total'];
-        require dirname(__DIR__) . '/views/members/index.php';
+        require dirname(__DIR__, 2) . '/app/views/members/index.php';
     }
 }

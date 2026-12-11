@@ -68,7 +68,7 @@ final class AuthController
             }
         }
 
-        require dirname(__DIR__) . '/views/auth/form.php';
+        require dirname(__DIR__, 2) . '/app/views/auth/form.php';
     }
 
     private function processSubmission(string $mode): ?string
@@ -146,7 +146,7 @@ final class AuthController
             }
         }
 
-        require dirname(__DIR__) . '/views/auth/' . $mode . '.php';
+        require dirname(__DIR__, 2) . '/app/views/auth/' . $mode . '.php';
     }
 
     private function isThrottled(string $mode, string $email = ''): bool

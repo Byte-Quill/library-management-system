@@ -31,6 +31,6 @@ final class BookManagementController
         $editId = filter_var($_GET['edit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($editId !== false) { $editingBook = $this->books->find($editId); if ($editingBook !== null) $editingAuthorIds = $this->books->authorIds($editId); }
         $booksPage = $this->books->page((int) ($_GET['page'] ?? 1)); $books = $booksPage['books']; $listPage = $booksPage['page']; $listPages = $booksPage['pages']; $listTotal = $booksPage['total']; $categories = $this->categories->all(); $authors = $this->authors->all();
-        require dirname(__DIR__) . '/views/books/index.php';
+        require dirname(__DIR__, 2) . '/app/views/books/index.php';
     }
 }

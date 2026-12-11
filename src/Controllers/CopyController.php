@@ -27,6 +27,6 @@ final class CopyController
             } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to update physical copies.'; error_log($exception->__toString()); }
         }
         $copyPage = $this->copies->page((int) ($_GET['page'] ?? 1)); $copies = $copyPage['copies']; $listPage = $copyPage['page']; $listPages = $copyPage['pages']; $listTotal = $copyPage['total']; $books = array_values(array_filter($this->books->all(), static fn (array $book): bool => $book['status'] === 'active'));
-        require dirname(__DIR__) . '/views/copies/index.php';
+        require dirname(__DIR__, 2) . '/app/views/copies/index.php';
     }
 }

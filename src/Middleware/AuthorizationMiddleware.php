@@ -50,7 +50,7 @@ final class AuthorizationMiddleware
         $user = self::requireAuthentication();
         if (!in_array($user['role'] ?? '', $roles, true)) {
             http_response_code(403);
-            require dirname(__DIR__) . '/views/errors/403.php';
+            require dirname(__DIR__, 2) . '/app/views/errors/403.php';
             exit;
         }
         return $user;

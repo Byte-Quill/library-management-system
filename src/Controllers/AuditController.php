@@ -16,6 +16,6 @@ final class AuditController
     {
         AuthorizationMiddleware::requireRole(['administrator']);
         $audit = $this->audits->page((int) ($_GET['page'] ?? 1));
-        require dirname(__DIR__) . '/views/audit/index.php';
+        require dirname(__DIR__, 2) . '/app/views/audit/index.php';
     }
 }

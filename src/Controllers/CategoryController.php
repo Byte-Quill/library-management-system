@@ -41,6 +41,6 @@ final class CategoryController
             }
         }
         $categories = $this->categories->listWithStatus();
-        require dirname(__DIR__) . '/views/categories/index.php';
+        require dirname(__DIR__, 2) . '/app/views/categories/index.php';
     }
 }

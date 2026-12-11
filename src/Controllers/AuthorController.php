@@ -41,6 +41,6 @@ final class AuthorController
             }
         }
         $authors = $this->authors->listWithStatus();
-        require dirname(__DIR__) . '/views/authors/index.php';
+        require dirname(__DIR__, 2) . '/app/views/authors/index.php';
     }
 }

@@ -16,6 +16,6 @@ final class DashboardController
     {
         $user = AuthorizationMiddleware::requireAuthentication();
         $stats = ($user['role'] === 'member') ? $this->dashboard->member((int) $user['id']) : $this->dashboard->staff();
-        require dirname(__DIR__) . '/views/dashboard/index.php';
+        require dirname(__DIR__, 2) . '/app/views/dashboard/index.php';
     }
 }
