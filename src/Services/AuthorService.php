@@ -27,7 +27,7 @@ final class AuthorService
     public function create(string $name): void
     {
         $name = trim($name);
-        if ($name === '' || strlen($name) > 180) {
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 180) {
             throw new InvalidArgumentException('Author names must contain between 1 and 180 characters.');
         }
         try {
@@ -62,7 +62,7 @@ final class AuthorService
     {
         $authorId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $name = trim($name);
-        if ($authorId === false || $name === '' || strlen($name) > 180) {
+        if ($authorId === false || $name === '' || mb_strlen($name, 'UTF-8') > 180) {
             throw new InvalidArgumentException('Author names must contain between 1 and 180 characters.');
         }
         try {

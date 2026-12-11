@@ -14,7 +14,7 @@ final class ProfileService
     {
         $user = $this->users->find($id);
         $name = trim((string) ($input['name'] ?? '')); $email = strtolower(trim((string) ($input['email'] ?? '')));
-        if (!$user || $name === '' || strlen($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Please provide a valid name and email.');
+        if (!$user || $name === '' || mb_strlen($name, 'UTF-8') > 120 || mb_strlen($email, 'UTF-8') > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Please provide a valid name and email.');
         if ($this->users->emailTakenByOther($id, $email)) throw new InvalidArgumentException('That email is already in use by another account.');
         $passwordHash = null; $currentPassword = (string) ($input['current_password'] ?? ''); $newPassword = (string) ($input['new_password'] ?? '');
         $emailChanged = $email !== strtolower((string) ($user['email'] ?? ''));
@@ -22,7 +22,7 @@ final class ProfileService
             throw new InvalidArgumentException('Your current password is required to change your email address.');
         }
         if ($newPassword !== '') {
-            if (!password_verify($currentPassword, $user['password_hash']) || strlen($newPassword) < 8 || strlen($newPassword) > 4096) throw new InvalidArgumentException('Current password or new password is invalid.');
+            if (!password_verify($currentPassword, $user['password_hash']) || mb_strlen($newPassword, 'UTF-8') < 8 || mb_strlen($newPassword, 'UTF-8') > 4096) throw new InvalidArgumentException('Current password or new password is invalid.');
             $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
         }
         if (!$this->users->updateProfile($id, $name, $email, $passwordHash)) throw new InvalidArgumentException('Your account could not be updated.');

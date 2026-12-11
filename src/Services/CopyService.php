@@ -33,7 +33,7 @@ final class CopyService
         $accession = trim((string) ($input['accession_number'] ?? ''));
         $condition = trim((string) ($input['condition_label'] ?? 'good'));
         $location = trim((string) ($input['location'] ?? ''));
-        if ($bookId === false || $accession === '' || strlen($accession) > 64 || $condition === '' || strlen($condition) > 80 || $location === '' || strlen($location) > 120) {
+        if ($bookId === false || $accession === '' || mb_strlen($accession, 'UTF-8') > 64 || $condition === '' || mb_strlen($condition, 'UTF-8') > 80 || $location === '' || mb_strlen($location, 'UTF-8') > 120) {
             throw new InvalidArgumentException('Book, accession number, condition, and location are required.');
         }
         if (!$this->copies->bookIsActive($bookId)) {

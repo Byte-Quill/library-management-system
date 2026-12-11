@@ -42,7 +42,7 @@ final class BookManagementService
         $title = trim((string) ($input['title'] ?? ''));
         $language = trim((string) ($input['language'] ?? 'English'));
         $authorIds = array_values(array_unique(array_filter(array_map(static fn ($value): int => is_scalar($value) ? intval($value) : 0, (array) ($input['author_ids'] ?? [])), static fn (int $id): bool => $id > 0)));
-        if ($title === '' || strlen($title) > 255 || $language === '' || strlen($language) > 80 || $authorIds === []) {
+        if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
         }
         $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;
@@ -80,7 +80,7 @@ final class BookManagementService
         $title = trim((string) ($input['title'] ?? ''));
         $language = trim((string) ($input['language'] ?? 'English'));
         $authorIds = array_values(array_unique(array_filter(array_map(static fn ($value): int => is_scalar($value) ? intval($value) : 0, (array) ($input['author_ids'] ?? [])), static fn (int $aid): bool => $aid > 0)));
-        if ($title === '' || strlen($title) > 255 || $language === '' || strlen($language) > 80 || $authorIds === []) {
+        if ($title === '' || mb_strlen($title, 'UTF-8') > 255 || $language === '' || mb_strlen($language, 'UTF-8') > 80 || $authorIds === []) {
             throw new InvalidArgumentException('Title, language, and at least one author are required.');
         }
         $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;

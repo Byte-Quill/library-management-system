@@ -90,7 +90,7 @@ final class LoanService
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $method = $method !== null ? trim($method) : null;
         if ($method === '') $method = null;
-        if ($id === false || ($method !== null && strlen($method) > 40) || !$this->loans->markFinePaid($id, $method)) {
+        if ($id === false || ($method !== null && mb_strlen($method, 'UTF-8') > 40) || !$this->loans->markFinePaid($id, $method)) {
             throw new InvalidArgumentException('This fine cannot be marked paid.');
         }
     }

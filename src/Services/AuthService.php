@@ -20,7 +20,7 @@ final class AuthService
         $name = trim($name);
         $email = strtolower(trim($email));
 
-        if ($name === '' || strlen($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8 || strlen($password) > 4096) {
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120 || mb_strlen($email, 'UTF-8') > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password, 'UTF-8') < 8 || mb_strlen($password, 'UTF-8') > 4096) {
             throw new InvalidArgumentException('Please provide valid details. Passwords must contain at least 8 characters.');
         }
 
@@ -119,7 +119,7 @@ final class AuthService
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             throw new InvalidArgumentException('Invalid or expired reset link.');
         }
-        if (strlen($password) < 8 || strlen($password) > 4096) {
+        if (mb_strlen($password, 'UTF-8') < 8 || mb_strlen($password, 'UTF-8') > 4096) {
             throw new InvalidArgumentException('Passwords must contain at least 8 characters.');
         }
 

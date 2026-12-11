@@ -83,9 +83,9 @@ final class AuthController
             return 'Too many attempts. Please try again later.';
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)
-            || ($mode === 'register' && ($name === '' || strlen($name) > 120))
-            || strlen($password) < 8 || strlen($password) > 4096) {
+        if (mb_strlen($email, 'UTF-8') > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || ($mode === 'register' && ($name === '' || mb_strlen($name, 'UTF-8') > 120))
+            || mb_strlen($password, 'UTF-8') < 8 || mb_strlen($password, 'UTF-8') > 4096) {
             if ($mode === 'register') {
                 $this->recordFailedRegistration($email);
             }

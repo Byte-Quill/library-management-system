@@ -27,7 +27,7 @@ final class CategoryService
     public function create(string $name): void
     {
         $name = trim($name);
-        if ($name === '' || strlen($name) > 120) {
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120) {
             throw new InvalidArgumentException('Category names must contain between 1 and 120 characters.');
         }
         try {
@@ -62,7 +62,7 @@ final class CategoryService
     {
         $categoryId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $name = trim($name);
-        if ($categoryId === false || $name === '' || strlen($name) > 120) {
+        if ($categoryId === false || $name === '' || mb_strlen($name, 'UTF-8') > 120) {
             throw new InvalidArgumentException('Category names must contain between 1 and 120 characters.');
         }
         try {
