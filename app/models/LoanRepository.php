@@ -42,6 +42,11 @@ final class LoanRepository
 
     private function issueWithinTransaction(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays): void
     {
+        // Serialize concurrent borrows by the same member so the loan-limit
+        // and duplicate-title counts below cannot both pass on stale reads
+        // of different copies (DB-002). The deadlock retry in issue()
+        // covers any lock-order inversion against reservation promotion.
+        $this->db->prepare('SELECT id FROM users WHERE id = :member_id FOR UPDATE')->execute(['member_id' => $memberId]);
         $copy = $this->db->prepare("SELECT c.id, c.book_id, c.status FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE c.id = :copy_id AND b.status = 'active' FOR UPDATE");
             $copy->execute(['copy_id' => $copyId]);
             $copyData = $copy->fetch();
