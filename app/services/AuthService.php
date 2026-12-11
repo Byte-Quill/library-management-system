@@ -55,7 +55,8 @@ final class AuthService
         // Always run password_verify (even for unknown emails) to keep the
         // response timing consistent and slow down account enumeration.
         $hash = $user['password_hash'] ?? '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
-        if (!$user || !password_verify($password, $hash)) {
+        $validPassword = password_verify($password, $hash);
+        if (!$user || !$validPassword) {
             $this->audits?->record(null, 'login_failed', 'user', isset($user['id']) ? (int) $user['id'] : null, ['email_hash' => hash('sha256', strtolower(trim($email)))]);
             return null;
         }
