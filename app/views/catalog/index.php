@@ -41,7 +41,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
     <form class="catalog-filters" method="get" action="/" aria-label="Catalog filters">
         <div class="field">
             <label for="q">Search</label>
-            <input id="q" name="q" value="<?= e($catalog['filters']['query']) ?>" placeholder="Title, author, or ISBN">
+            <input id="q" name="q" type="search" value="<?= e($catalog['filters']['query']) ?>" placeholder="Title, author, or ISBN">
         </div>
         <div class="field">
             <label for="availability">Availability</label>
@@ -83,9 +83,11 @@ require dirname(__DIR__) . '/partials/layout-top.php';
             </div>
             <?php if ($catalog['total_pages'] > 1): ?>
                 <nav class="pagination" aria-label="Catalog pages">
-                    <?php for ($page = 1; $page <= $catalog['total_pages']; $page++): ?>
+                    <?php if ($catalog['page'] > 1): ?><a href="/?<?= e($query . ($query === '' ? '' : '&') . 'page=' . ($catalog['page'] - 1)) ?>">Previous</a><?php endif; ?>
+                    <?php for ($page = max(1, $catalog['page'] - 2); $page <= min($catalog['total_pages'], $catalog['page'] + 2); $page++): ?>
                         <a <?= $page === $catalog['page'] ? 'aria-current="page"' : '' ?> href="/?<?= e($query . ($query === '' ? '' : '&') . 'page=' . $page) ?>"><?= e((string) $page) ?></a>
                     <?php endfor; ?>
+                    <?php if ($catalog['page'] < $catalog['total_pages']): ?><a href="/?<?= e($query . ($query === '' ? '' : '&') . 'page=' . ($catalog['page'] + 1)) ?>">Next</a><?php endif; ?>
                 </nav>
             <?php endif; ?>
         <?php endif; ?>

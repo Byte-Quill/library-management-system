@@ -29,7 +29,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
                     <form method="post" action="/loans">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="copy_id" value="<?= e((string) $copy['id']) ?>">
-                        <button type="submit">Borrow copy <?= e($copy['accession_number']) ?></button>
+                        <button type="submit" class="btn-block">Borrow copy <?= e($copy['accession_number']) ?></button>
                     </form>
                 <?php endforeach; ?>
             <?php else: ?>
@@ -38,11 +38,11 @@ require dirname(__DIR__) . '/partials/layout-top.php';
             <form method="post" action="/reservations">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="book_id" value="<?= e((string) $book['id']) ?>">
-                <button type="submit">Reserve this title</button>
+                <button type="submit" class="btn-ghost btn-block">Reserve this title</button>
             </form>
         <?php else: ?>
-            <p><a href="/login">Log in</a> as a member to borrow or reserve this title.</p>
+            <p><a href="/login" class="text-link">Log in</a> as a member to borrow or reserve this title.</p>
         <?php endif; ?>
     </article>
-    <p><a href="/">Back to catalog</a></p>
+    <p><a href="/" class="text-link">Back to catalog</a></p>
 <?php require dirname(__DIR__) . '/partials/layout-bottom.php'; ?>
