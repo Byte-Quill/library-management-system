@@ -8,7 +8,6 @@ declare(strict_types=1);
  *   $pageTitle string Page title (the site suffix is appended).
  *   $headerNav string One of: staff, member, catalog, legal, dashboard, none.
  *   $mainClass string Optional extra class for <main> (e.g. 'page-shell').
- *   $staffLink array  Optional ['href' => ..., 'label' => ...] override for the staff nav link.
  */
 $headerNav ??= 'none';
 $mainClass ??= '';
@@ -23,16 +22,59 @@ $mainClass ??= '';
 </head>
 <body>
 <?php if ($headerNav === 'staff'): ?>
-<?php $staffLink ??= ['href' => '/', 'label' => 'Catalog']; ?>
-<header class="site-header"><a class="brand" href="/dashboard">Digital Library</a><nav><a href="<?= e($staffLink['href']) ?>"><?= e($staffLink['label']) ?></a></nav></header>
+<?php $staffUser = AuthorizationMiddleware::currentUser(); ?>
+<header class="site-header">
+    <a class="brand" href="/dashboard">Digital Library</a>
+    <nav aria-label="Staff navigation">
+        <a href="/">Catalog</a>
+        <a href="/manage/returns">Returns</a>
+        <a href="/manage/reservations">Reservations</a>
+        <a href="/manage/books">Books</a>
+        <a href="/manage/copies">Copies</a>
+        <a href="/manage/categories">Categories</a>
+        <a href="/manage/authors">Authors</a>
+        <a href="/manage/members">Members</a>
+        <?php if (($staffUser['role'] ?? '') === 'administrator'): ?>
+            <a href="/admin/audit">Audit log</a>
+        <?php endif; ?>
+        <a href="/profile">Profile</a>
+        <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><button type="submit">Log out</button></form>
+    </nav>
+</header>
 <?php elseif ($headerNav === 'member'): ?>
-<header class="site-header"><a class="brand" href="/dashboard">Digital Library</a><nav><a href="/">Catalog</a><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><button type="submit">Log out</button></form></nav></header>
+<header class="site-header">
+    <a class="brand" href="/dashboard">Digital Library</a>
+    <nav aria-label="Account navigation">
+        <a href="/">Catalog</a>
+        <a href="/loans">My loans</a>
+        <a href="/reservations">Reservations</a>
+        <a href="/profile">Profile</a>
+        <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><button type="submit">Log out</button></form>
+    </nav>
+</header>
 <?php elseif ($headerNav === 'legal'): ?>
 <header class="site-header"><a class="brand" href="/">Digital Library</a><nav><a href="/">Catalog</a></nav></header>
 <?php elseif ($headerNav === 'dashboard'): ?>
 <header class="site-header">
     <a class="brand" href="/">Digital Library</a>
     <nav aria-label="Account navigation">
+        <a href="/">Catalog</a>
+        <?php if (($user['role'] ?? '') === 'member'): ?>
+            <a href="/loans">My loans</a>
+            <a href="/reservations">Reservations</a>
+        <?php else: ?>
+            <a href="/manage/returns">Returns</a>
+            <a href="/manage/reservations">Reservations</a>
+            <a href="/manage/books">Books</a>
+            <a href="/manage/copies">Copies</a>
+            <a href="/manage/categories">Categories</a>
+            <a href="/manage/authors">Authors</a>
+            <a href="/manage/members">Members</a>
+            <?php if (($user['role'] ?? '') === 'administrator'): ?>
+                <a href="/admin/audit">Audit log</a>
+            <?php endif; ?>
+        <?php endif; ?>
+        <a href="/profile">Profile</a>
         <span><?= e($user['name']) ?></span>
         <form method="post" action="/logout">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -48,7 +90,19 @@ $mainClass ??= '';
     </a>
     <nav aria-label="Main navigation">
         <a href="/">Browse</a>
-        <?php if (AuthorizationMiddleware::currentUser() !== null): ?>
+        <?php if (($catalogUser = AuthorizationMiddleware::currentUser()) !== null): ?>
+            <?php if (($catalogUser['role'] ?? '') === 'member'): ?>
+                <a href="/loans">My loans</a>
+                <a href="/reservations">Reservations</a>
+                <a href="/profile">Profile</a>
+            <?php elseif (in_array($catalogUser['role'] ?? '', ['librarian', 'administrator'], true)): ?>
+                <a href="/manage/returns">Returns</a>
+                <a href="/manage/books">Books</a>
+                <a href="/manage/members">Members</a>
+                <?php if (($catalogUser['role'] ?? '') === 'administrator'): ?>
+                    <a href="/admin/audit">Audit log</a>
+                <?php endif; ?>
+            <?php endif; ?>
             <a class="nav-button" href="/dashboard">My dashboard</a>
         <?php else: ?>
             <a href="/login">Log in</a>
