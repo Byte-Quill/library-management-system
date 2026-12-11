@@ -103,6 +103,40 @@ final class LoanRepository
             }
     }
 
+    public function renew(int $memberId, int $loanId, int $loanDays, int $maxRenewals): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare('SELECT l.renewals_count, c.book_id, (l.due_at < NOW()) AS overdue FROM loans l INNER JOIN book_copies c ON c.id = l.copy_id WHERE l.id = :id AND l.member_id = :member_id AND l.returned_at IS NULL FOR UPDATE');
+            $statement->execute(['id' => $loanId, 'member_id' => $memberId]);
+            $loan = $statement->fetch();
+            if (!$loan) {
+                throw new InvalidArgumentException('This loan cannot be renewed.');
+            }
+            if ((int) $loan['overdue'] === 1) {
+                throw new InvalidArgumentException('This loan is overdue and cannot be renewed.');
+            }
+            if ((int) $loan['renewals_count'] >= $maxRenewals) {
+                throw new InvalidArgumentException('This loan has reached the renewal limit.');
+            }
+            $queued = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND status IN ('pending', 'ready')");
+            $queued->execute(['book_id' => $loan['book_id']]);
+            if ((int) $queued->fetchColumn() > 0) {
+                throw new InvalidArgumentException('This title is reserved by another member and cannot be renewed.');
+            }
+            $update = $this->db->prepare('UPDATE loans SET due_at = DATE_ADD(due_at, INTERVAL :loan_days DAY), renewals_count = renewals_count + 1 WHERE id = :id AND returned_at IS NULL');
+            $update->bindValue(':loan_days', $loanDays, PDO::PARAM_INT);
+            $update->bindValue(':id', $loanId, PDO::PARAM_INT);
+            $update->execute();
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function activeForReturn(): array
     {
         return $this->db->query("SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.returned_at IS NULL ORDER BY l.due_at")->fetchAll();

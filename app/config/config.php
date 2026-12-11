@@ -75,6 +75,7 @@ return [
     'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', env('TRUSTED_PROXIES', ''))))),
     'max_active_loans' => max(1, (int) env('MAX_ACTIVE_LOANS', '5')),
     'loan_days' => max(1, (int) env('LOAN_DAYS', '14')),
+    'max_renewals' => max(0, (int) env('MAX_RENEWALS', '1')),
     'fine' => [
         'daily_rate' => max(0, (float) env('FINE_DAILY_RATE', '1.00')),
         'grace_days' => max(0, (int) env('FINE_GRACE_DAYS', '0')),

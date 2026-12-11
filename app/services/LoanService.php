@@ -21,6 +21,12 @@ final class LoanService
         if ($id === false) throw new InvalidArgumentException('A valid copy is required.');
         $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days']);
     }
+    public function renew(int $memberId, string $loanId): void
+    {
+        $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
+        $this->loans->renew($memberId, $id, $this->config['loan_days'], (int) ($this->config['max_renewals'] ?? 1));
+    }
     public function activeForReturn(): array { return $this->loans->activeForReturn(); }
     public function returnLoan(string $loanId): void
     {

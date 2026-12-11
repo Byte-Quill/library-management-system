@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS loans (
     due_at DATETIME NOT NULL,
     returned_at DATETIME NULL,
     fine_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    renewals_count INT UNSIGNED NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_loans_copy FOREIGN KEY (copy_id) REFERENCES book_copies(id),
     CONSTRAINT fk_loans_member FOREIGN KEY (member_id) REFERENCES users(id),
