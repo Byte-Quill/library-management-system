@@ -67,7 +67,8 @@ final class LoanController
                         ? sprintf('Book marked lost. Replacement fee assessed: %s.', number_format($fee, 2))
                         : 'Book marked lost.';
                 } elseif ($action === 'pay_fine') {
-                    $this->loans->payFine(str_param($_POST['loan_id'] ?? ''), str_param($_POST['payment_method'] ?? '') ?: null);
+                    $paymentMethod = trim(str_param($_POST['payment_method'] ?? ''));
+                    $this->loans->payFine(str_param($_POST['loan_id'] ?? ''), $paymentMethod === '' ? null : $paymentMethod);
                     $success = 'Fine marked paid.';
                 } elseif ($action === 'waive_fine') {
                     $this->loans->waiveFine(str_param($_POST['loan_id'] ?? ''), (int) $user['id']);
