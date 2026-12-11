@@ -4,6 +4,7 @@ $headerNav = 'none';
 $mainClass = 'auth-page';
 require dirname(__DIR__) . '/partials/layout-top.php';
 ?>
+    <div class="auth-card">
     <p class="eyebrow">Digital Library</p>
     <h1>Reset password</h1>
     <?php if ($success): ?><p class="form-success" role="status"><?= e($success) ?></p><?php endif; ?>
@@ -14,5 +15,6 @@ require dirname(__DIR__) . '/partials/layout-top.php';
         <input id="email" name="email" type="email" required maxlength="190" autocomplete="email">
         <button type="submit">Send reset link</button>
     </form>
-    <p><a href="/login">Back to log in</a></p>
+    <p><a href="/login" class="text-link">Back to log in</a></p>
+    </div>
 <?php require dirname(__DIR__) . '/partials/layout-bottom.php'; ?>
