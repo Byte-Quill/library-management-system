@@ -37,6 +37,13 @@ final class CopyRepository
         return (int) $this->db->query('SELECT COUNT(*) FROM book_copies')->fetchColumn();
     }
 
+    public function bookIsActive(int $bookId): bool
+    {
+        $statement = $this->db->prepare("SELECT status FROM books WHERE id = :book_id LIMIT 1");
+        $statement->execute(['book_id' => $bookId]);
+        return $statement->fetchColumn() === 'active';
+    }
+
     public function allAvailable(): array
     {
         return $this->db->query("SELECT c.id, c.accession_number, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND c.status = 'available' ORDER BY b.title, c.accession_number")->fetchAll();

@@ -31,6 +31,20 @@ final class BookManagementRepository
         return (int) $this->db->query('SELECT COUNT(*) FROM books')->fetchColumn();
     }
 
+    public function categoryIsActive(int $id): bool
+    {
+        $statement = $this->db->prepare("SELECT status FROM categories WHERE id = :id LIMIT 1");
+        $statement->execute(['id' => $id]);
+        return $statement->fetchColumn() === 'active';
+    }
+
+    public function authorIsActive(int $id): bool
+    {
+        $statement = $this->db->prepare("SELECT status FROM authors WHERE id = :id LIMIT 1");
+        $statement->execute(['id' => $id]);
+        return $statement->fetchColumn() === 'active';
+    }
+
     public function create(array $book, array $authorIds): void
     {
         $this->db->beginTransaction();

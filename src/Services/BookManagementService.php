@@ -24,6 +24,19 @@ final class BookManagementService
         return ['books' => $this->books->page($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
 
+    /** @param list<int> $authorIds */
+    private function assertRefsActive(?int $categoryId, array $authorIds): void
+    {
+        if ($categoryId !== null && !$this->books->categoryIsActive($categoryId)) {
+            throw new InvalidArgumentException('The selected category is unavailable.');
+        }
+        foreach ($authorIds as $authorId) {
+            if (!$this->books->authorIsActive($authorId)) {
+                throw new InvalidArgumentException('One of the selected authors is unavailable.');
+            }
+        }
+    }
+
     public function create(array $input, array $files = []): void
     {
         $title = trim((string) ($input['title'] ?? ''));
@@ -34,10 +47,12 @@ final class BookManagementService
         }
         $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;
         $pages = filter_var($input['page_count'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]) ?: null;
+        $categoryId = filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+        $this->assertRefsActive($categoryId, $authorIds);
         $cover = $this->uploads->store($files['cover'] ?? []);
         try {
             $this->books->create([
-                'category_id' => filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null,
+                'category_id' => $categoryId,
                 'title' => $title, 'isbn' => trim((string) ($input['isbn'] ?? '')) ?: null,
                 'publisher' => trim((string) ($input['publisher'] ?? '')) ?: null,
                 'publication_year' => $year,
@@ -70,10 +85,12 @@ final class BookManagementService
         }
         $year = filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null;
         $pages = filter_var($input['page_count'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]) ?: null;
+        $categoryId = filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+        $this->assertRefsActive($categoryId, $authorIds);
         $cover = $this->uploads->store($files['cover'] ?? []);
         try {
             $this->books->update($bookId, [
-                'category_id' => filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null,
+                'category_id' => $categoryId,
                 'title' => $title, 'isbn' => trim((string) ($input['isbn'] ?? '')) ?: null,
                 'publisher' => trim((string) ($input['publisher'] ?? '')) ?: null,
                 'publication_year' => $year,

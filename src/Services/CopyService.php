@@ -36,6 +36,9 @@ final class CopyService
         if ($bookId === false || $accession === '' || strlen($accession) > 64 || $condition === '' || strlen($condition) > 80 || $location === '' || strlen($location) > 120) {
             throw new InvalidArgumentException('Book, accession number, condition, and location are required.');
         }
+        if (!$this->copies->bookIsActive($bookId)) {
+            throw new InvalidArgumentException('The selected book is unavailable.');
+        }
         if (!$this->copies->create(['book_id' => $bookId, 'accession_number' => $accession, 'condition_label' => $condition, 'location' => $location, 'status' => 'available'])) {
             throw new RuntimeException('Unable to create physical copy.');
         }

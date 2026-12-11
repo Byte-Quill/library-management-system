@@ -57,6 +57,9 @@ final class ReservationRepository
             $duplicate = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status IN ('pending', 'ready')");
             $duplicate->execute(['book_id' => $bookId, 'member_id' => $memberId]);
             if ((int) $duplicate->fetchColumn() > 0) throw new InvalidArgumentException('You already have an active reservation for this title.');
+            $activeLoan = $this->db->prepare('SELECT COUNT(*) FROM loans l INNER JOIN book_copies c ON c.id = l.copy_id WHERE l.member_id = :member_id AND c.book_id = :book_id AND l.returned_at IS NULL');
+            $activeLoan->execute(['member_id' => $memberId, 'book_id' => $bookId]);
+            if ((int) $activeLoan->fetchColumn() > 0) throw new InvalidArgumentException('You already have an active loan for this title.');
             $now = (string) $this->db->query('SELECT NOW()')->fetchColumn();
             $overdueCutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))
                 ->modify(sprintf('-%d days', max(0, $overdueBlockDays)))
