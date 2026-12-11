@@ -67,8 +67,8 @@ final class UserRepository
 
     public function setMemberStatus(int $id, string $status): bool
     {
-        $statement = $this->db->prepare("UPDATE users u SET u.status = :status WHERE u.id = :id AND u.status <> :status AND EXISTS (SELECT 1 FROM roles r WHERE r.id = u.role_id AND r.name = 'member')");
-        $statement->execute(['status' => $status, 'id' => $id]);
+        $statement = $this->db->prepare("UPDATE users u SET u.status = :new_status WHERE u.id = :id AND u.status <> :old_status AND EXISTS (SELECT 1 FROM roles r WHERE r.id = u.role_id AND r.name = 'member')");
+        $statement->execute(['new_status' => $status, 'old_status' => $status, 'id' => $id]);
         return $statement->rowCount() === 1;
     }
 }
