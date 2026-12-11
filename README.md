@@ -158,6 +158,8 @@ The schema separates a book title from its physical copies. Core relationships a
 
 Use transactions whenever an operation changes multiple records. Circulation must keep copy status and loan state consistent. Do not delete records referenced by historical loans or audit entries.
 
+Schema changes after the initial install ship as numbered files in `database/` (`004_*.sql`, `005_*.sql`, …) and are never edited once released. Apply them to an existing database with `bash scripts/migrate-db.sh`; applied versions are recorded in the `schema_migrations` table so each migration runs exactly once. Fresh installs use `scripts/setup-db.sh`, which imports the current baseline (`001`–`003`).
+
 ## SVG Icons
 
 Icons are provided by `app/helpers/icons.php` through an allowlist of known icon names. The helper returns fixed inline SVG markup with `aria-hidden="true"`; it does not accept arbitrary SVG input. Use icons for familiar controls such as logout, search, navigation, and status actions, with visible text or an accessible label where the meaning is not obvious.
