@@ -84,8 +84,11 @@ if [ "$HAS_RETURNED_BY" -gt 0 ]; then
   run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('006');"
 fi
 
-HAS_FINE_STATUS=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'loans' AND COLUMN_NAME = 'fine_status';")
-if [ "$HAS_FINE_STATUS" -gt 0 ]; then
+# 007 is a multi-ALTER file: seed it only when every column and the FK
+# are present, so a partially applied 007 is not silently skipped (BUG-10).
+FINE_COLUMN_COUNT=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'loans' AND COLUMN_NAME IN ('fine_status', 'fine_paid_at', 'fine_waived_by', 'fine_payment_method');")
+FINE_FK_COUNT=$(run_mysql -N "$DATABASE" -e "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'loans' AND CONSTRAINT_NAME = 'fk_loans_fine_waiver';")
+if [ "$FINE_COLUMN_COUNT" -eq 4 ] && [ "$FINE_FK_COUNT" -eq 1 ]; then
   run_mysql "$DATABASE" -e "INSERT IGNORE INTO schema_migrations (version) VALUES ('007');"
 fi
 
