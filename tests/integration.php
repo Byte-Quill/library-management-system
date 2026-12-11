@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use App\Repositories\{LoanRepository, ReservationRepository};
-use App\Services\AuthService;
+use App\Repositories\{AuditRepository, LoanRepository, ReservationRepository, UserRepository};
+use App\Services\{AuditService, AuthService};
 
 /**
  * DB-backed integration checks (CQ-003). Requires a throwaway MySQL/
@@ -41,7 +41,8 @@ function cleanupFixtures(PDO $db): void
 try {
     cleanupFixtures($db);
 
-    $auth = new AuthService($db);
+    $audits = new AuditService(new AuditRepository($db));
+    $auth = new AuthService($db, $audits);
     $auth->register('Audit Member One', 'audit-test-1@example.test', 'Password123!');
     $auth->register('Audit Member Two', 'audit-test-2@example.test', 'Password123!');
     check(true, 'member registration');
@@ -131,6 +132,64 @@ try {
     } catch (InvalidArgumentException) {
         check(true, 'bogus reset token is rejected');
     }
+
+    // Throttle accounting: a failed login is counted by email hash (BUG-14).
+    check($auth->attempt('audit-test-1@example.test', 'WrongPassword123!') === null, 'wrong password login fails');
+    $failedCount = $audits->countRecentFailures('login_failed', null, hash('sha256', 'audit-test-1@example.test'), 900);
+    check($failedCount >= 1, 'failed login counted for throttle');
+
+    $insertCopy = static function (string $accession) use ($db, $bookId): int {
+        $db->prepare("INSERT INTO book_copies (book_id, accession_number, location, status) VALUES (:b, :a, 'Stack 1', 'available')")
+            ->execute(['b' => $bookId, 'a' => $accession]);
+        return (int) $db->lastInsertId();
+    };
+    $makeOverdueAssessedLoan = static function (int $memberId, int $copyId) use ($db, $loans, $librarianId): int {
+        $loans->issue($memberId, $copyId, 5, 14, $librarianId, 0);
+        $stmt = $db->prepare("UPDATE loans SET due_at = DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE member_id = :m AND returned_at IS NULL ORDER BY id DESC LIMIT 1");
+        $stmt->execute(['m' => $memberId]);
+        $loanId = (int) $db->query("SELECT id FROM loans WHERE member_id = {$memberId} AND returned_at IS NULL ORDER BY id DESC LIMIT 1")->fetchColumn();
+        $loans->returnLoan($loanId, ['daily_rate' => 1.0, 'grace_days' => 0, 'max_amount' => 100.0], $librarianId);
+        return $loanId;
+    };
+
+    // Fine pay path (BUG-14).
+    $fineLoanId = $makeOverdueAssessedLoan($memberOne, $insertCopy('AUDIT-TEST-003'));
+    $stmt = $db->prepare('SELECT fine_status FROM loans WHERE id = :id');
+    $stmt->execute(['id' => $fineLoanId]);
+    check($stmt->fetchColumn() === 'assessed', 'overdue return assesses a fine');
+    check($loans->markFinePaid($fineLoanId, 'card'), 'fine can be marked paid');
+    $stmt = $db->prepare('SELECT fine_status, fine_paid_at FROM loans WHERE id = :id');
+    $stmt->execute(['id' => $fineLoanId]);
+    $paidRow = $stmt->fetch();
+    check($paidRow['fine_status'] === 'paid' && $paidRow['fine_paid_at'] !== null, 'paid fine records status and timestamp');
+
+    // Fine waive path.
+    $waiveLoanId = $makeOverdueAssessedLoan($memberTwo, $insertCopy('AUDIT-TEST-004'));
+    check($loans->waiveFine($waiveLoanId, $librarianId), 'fine can be waived');
+    $stmt = $db->prepare('SELECT fine_status, fine_waived_by FROM loans WHERE id = :id');
+    $stmt->execute(['id' => $waiveLoanId]);
+    $waivedRow = $stmt->fetch();
+    check($waivedRow['fine_status'] === 'waived' && (int) $waivedRow['fine_waived_by'] === $librarianId, 'waived fine records staff actor');
+
+    // Lost-loan path.
+    $lostCopyId = $insertCopy('AUDIT-TEST-005');
+    $loans->issue($memberOne, $lostCopyId, 5, 14, $librarianId, 0);
+    $lostLoanId = (int) $db->query("SELECT id FROM loans WHERE member_id = {$memberOne} AND returned_at IS NULL ORDER BY id DESC LIMIT 1")->fetchColumn();
+    $loans->markLost($lostLoanId, $librarianId, 25.0);
+    $stmt = $db->prepare("SELECT status FROM book_copies WHERE id = :id");
+    $stmt->execute(['id' => $lostCopyId]);
+    check($stmt->fetchColumn() === 'lost', 'markLost flags the copy lost');
+    $stmt = $db->prepare('SELECT fine_status, fine_amount FROM loans WHERE id = :id');
+    $stmt->execute(['id' => $lostLoanId]);
+    $lostRow = $stmt->fetch();
+    check($lostRow['fine_status'] === 'assessed' && (float) $lostRow['fine_amount'] === 25.0, 'markLost assesses the replacement fee');
+
+    // Suspend/reactivate (distinct-placeholder update, BUG-02/BUG-14).
+    $users = new UserRepository($db);
+    check($users->setMemberStatus($memberTwo, 'suspended'), 'member can be suspended');
+    check($auth->attempt('audit-test-2@example.test', 'Password123!') === null, 'suspended member cannot log in');
+    check($users->setMemberStatus($memberTwo, 'active'), 'member can be reactivated');
+    check($auth->attempt('audit-test-2@example.test', 'Password123!') !== null, 'reactivated member can log in again');
 
     cleanupFixtures($db);
     echo "Integration checks passed.\n";
