@@ -69,10 +69,10 @@ return [
     // Member circulation.
     '/loans' => static function (array $config): void {
         $db = database($config);
-        (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db))))->member();
+        (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db), new AuditService(new AuditRepository($db)))))->member();
     },
     '/reservations' => static function (array $config): void {
-        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config)))->member();
+        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config, new AuditService(new AuditRepository(database($config))))))->member();
     },
 
     // Staff management.
@@ -100,10 +100,10 @@ return [
     },
     '/manage/returns' => static function (array $config): void {
         $db = database($config);
-        (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db)), new UserRepository($db)))->librarian();
+        (new LoanController(new LoanService(new LoanRepository($db), $config, new ReservationRepository($db), new CopyRepository($db), new AuditService(new AuditRepository($db))), new UserRepository($db)))->librarian();
     },
     '/manage/reservations' => static function (array $config): void {
-        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config)))->librarian();
+        (new ReservationController(new ReservationService(new ReservationRepository(database($config)), $config, new AuditService(new AuditRepository(database($config))))))->librarian();
     },
 
     // Administration.

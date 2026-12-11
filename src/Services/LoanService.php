@@ -13,7 +13,7 @@ use Throwable;
 
 final class LoanService
 {
-    public function __construct(private LoanRepository $loans, private array $config, private ?ReservationRepository $reservations = null, private ?CopyRepository $copies = null)
+    public function __construct(private LoanRepository $loans, private array $config, private ?ReservationRepository $reservations = null, private ?CopyRepository $copies = null, private ?AuditService $audits = null)
     {
     }
 
@@ -30,6 +30,7 @@ final class LoanService
         $id = filter_var($copyId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid copy is required.');
         $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days'], $issuedBy, (int) ($this->config['overdue_block_days'] ?? 0));
+        $this->audits?->record($issuedBy ?? $memberId, 'loan_issued', 'copy', $id, ['member_id' => $memberId, 'issued_by' => $issuedBy]);
     }
     public function availableCopiesForStaff(): array { return $this->copies?->allAvailable() ?? []; }
     public function renew(int $memberId, string $loanId): void
@@ -37,6 +38,7 @@ final class LoanService
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
         $this->loans->renew($memberId, $id, $this->config['loan_days'], (int) ($this->config['max_renewals'] ?? 1));
+        $this->audits?->record($memberId, 'loan_renewed', 'loan', $id);
     }
     public function borrowByAccession(int $memberId, string $accession): void
     {
@@ -67,6 +69,7 @@ final class LoanService
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
         $result = $this->loans->returnLoan($id, $this->config['fine'], $returnedBy);
+        $this->audits?->record($returnedBy, 'loan_returned', 'loan', $id, ['fine_amount' => $result['amount'], 'fine_status' => $result['amount'] > 0 ? 'assessed' : 'none', 'charged_days' => $result['charged_days']]);
         // A returned copy may satisfy a queued reservation.
         $this->refreshReservations();
         return $result;
@@ -77,6 +80,7 @@ final class LoanService
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
         $fee = max(0.0, (float) ($this->config['lost_loan_fee'] ?? 25.00));
         $this->loans->markLost($id, $staffId, $fee);
+        $this->audits?->record($staffId, 'loan_lost', 'loan', $id, ['fee' => $fee]);
         return $fee;
     }
     public function assessedFines(): array { return $this->loans->assessedFines(); }
@@ -85,7 +89,7 @@ final class LoanService
         $pagination = Paginator::page($this->loans->countAssessedFines(), $page, 25);
         return ['fines' => $this->loans->assessedFinesPage($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
-    public function payFine(string $loanId, ?string $method): void
+    public function payFine(string $loanId, ?string $method, ?int $actorId = null): void
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $method = $method !== null ? trim($method) : null;
@@ -93,6 +97,7 @@ final class LoanService
         if ($id === false || ($method !== null && mb_strlen($method, 'UTF-8') > 40) || !$this->loans->markFinePaid($id, $method)) {
             throw new InvalidArgumentException('This fine cannot be marked paid.');
         }
+        $this->audits?->record($actorId, 'fine_paid', 'loan', $id, ['method' => $method]);
     }
     public function waiveFine(string $loanId, int $staffId): void
     {
@@ -100,5 +105,6 @@ final class LoanService
         if ($id === false || !$this->loans->waiveFine($id, $staffId)) {
             throw new InvalidArgumentException('This fine cannot be waived.');
         }
+        $this->audits?->record($staffId, 'fine_waived', 'loan', $id);
     }
 }

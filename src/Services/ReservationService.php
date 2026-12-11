@@ -11,7 +11,7 @@ use Throwable;
 
 final class ReservationService
 {
-    public function __construct(private ReservationRepository $reservations, private ?array $config = null)
+    public function __construct(private ReservationRepository $reservations, private ?array $config = null, private ?AuditService $audits = null)
     {
     }
 
@@ -29,11 +29,13 @@ final class ReservationService
         $id = filter_var($bookId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid book is required.');
         $this->reservations->create($memberId, $id, (int) ($this->config['overdue_block_days'] ?? 0));
+        $this->audits?->record($memberId, 'reservation_created', 'book', $id);
     }
     public function cancel(int $memberId, string $reservationId): void
     {
         $id = filter_var($reservationId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false || !$this->reservations->cancel($id, $memberId)) throw new InvalidArgumentException('This reservation cannot be cancelled.');
+        $this->audits?->record($memberId, 'reservation_cancelled', 'reservation', $id);
         // A cancelled ready hold may free a copy for the next member.
         try { $this->reservations->expireAndPromote(); } catch (Throwable $exception) { error_log($exception->__toString()); }
     }
