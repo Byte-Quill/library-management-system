@@ -1,4 +1,6 @@
 <?php
+use App\Middleware\AuthorizationMiddleware;
+
 $book = $detail['book'];
 $pageTitle = (string) $book['title'];
 $headerNav = 'catalog';
