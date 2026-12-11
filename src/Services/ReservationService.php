@@ -18,7 +18,6 @@ final class ReservationService
     public function refresh(): void { $this->reservations->expireAndPromote(); }
     public function forMember(int $memberId): array { return $this->reservations->forMember($memberId); }
     public function reservableBooks(): array { return $this->reservations->reservableBooks(); }
-    public function allActive(): array { return $this->reservations->allActive(); }
     public function allActivePage(int $page): array
     {
         $pagination = Paginator::page($this->reservations->countAllActive(), $page, 25);

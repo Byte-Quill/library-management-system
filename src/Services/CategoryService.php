@@ -14,11 +14,6 @@ final class CategoryService
     {
     }
 
-    public function list(): array
-    {
-        return $this->categories->all();
-    }
-
     public function listWithStatus(): array
     {
         return $this->categories->allWithStatus();

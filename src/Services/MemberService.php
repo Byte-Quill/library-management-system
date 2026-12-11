@@ -14,16 +14,6 @@ final class MemberService
     {
     }
 
-    public function list(): array
-    {
-        return $this->users->allMembers();
-    }
-
-    public function listWithStatus(): array
-    {
-        return $this->users->allMembersWithStatus();
-    }
-
     public function page(int $page): array
     {
         $pagination = Paginator::page($this->users->countMembersWithStatus(), $page, 25);

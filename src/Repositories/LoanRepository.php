@@ -194,14 +194,6 @@ final class LoanRepository
         return [$sql, $parameters];
     }
 
-    public function activeForReturn(?string $search = null): array
-    {
-        [$fromWhere, $parameters] = $this->activeForReturnFromWhere($search);
-        $statement = $this->db->prepare('SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue ' . $fromWhere . ' ORDER BY l.due_at');
-        $statement->execute($parameters);
-        return $statement->fetchAll();
-    }
-
     public function activeForReturnPage(?string $search, int $limit, int $offset): array
     {
         [$fromWhere, $parameters] = $this->activeForReturnFromWhere($search);
@@ -289,11 +281,6 @@ final class LoanRepository
             }
             throw $exception;
         }
-    }
-
-    public function assessedFines(): array
-    {
-        return $this->db->query("SELECT l.id, l.fine_amount, l.returned_at, b.title, u.name AS member_name, c.accession_number FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.fine_status = 'assessed' ORDER BY l.returned_at DESC LIMIT 100")->fetchAll();
     }
 
     public function assessedFinesPage(int $limit, int $offset): array

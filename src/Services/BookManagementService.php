@@ -16,8 +16,6 @@ final class BookManagementService
     {
     }
 
-    public function all(): array { return $this->books->all(); }
-
     public function page(int $page): array
     {
         $pagination = Paginator::page($this->books->countBooks(), $page, 25);

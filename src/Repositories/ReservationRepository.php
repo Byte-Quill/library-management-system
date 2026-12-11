@@ -28,11 +28,6 @@ final class ReservationRepository
         return $this->db->query("SELECT b.id, b.title FROM books b WHERE b.status = 'active' AND NOT EXISTS (SELECT 1 FROM book_copies c WHERE c.book_id = b.id AND c.status = 'available') ORDER BY b.title ASC")->fetchAll();
     }
 
-    public function allActive(): array
-    {
-        return $this->db->query("SELECT r.id, r.status, r.created_at, r.expires_at, b.title, u.name AS member_name FROM reservations r INNER JOIN books b ON b.id = r.book_id INNER JOIN users u ON u.id = r.member_id WHERE r.status IN ('pending', 'ready') ORDER BY r.book_id, r.created_at")->fetchAll();
-    }
-
     public function allActivePage(int $limit, int $offset): array
     {
         $statement = $this->db->prepare("SELECT r.id, r.status, r.created_at, r.expires_at, b.title, u.name AS member_name FROM reservations r INNER JOIN books b ON b.id = r.book_id INNER JOIN users u ON u.id = r.member_id WHERE r.status IN ('pending', 'ready') ORDER BY r.book_id, r.created_at LIMIT :limit OFFSET :offset");

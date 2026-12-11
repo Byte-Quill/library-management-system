@@ -57,7 +57,6 @@ final class LoanService
         if ($loanId === null) throw new InvalidArgumentException('No active loan found for that accession number.');
         return $this->returnLoan((string) $loanId, $returnedBy);
     }
-    public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
     public function activeForReturnPage(?string $search, int $page): array
     {
         $pagination = Paginator::page($this->loans->countActiveForReturn($search), $page, 25);
@@ -83,7 +82,6 @@ final class LoanService
         $this->audits?->record($staffId, 'loan_lost', 'loan', $id, ['fee' => $fee]);
         return $fee;
     }
-    public function assessedFines(): array { return $this->loans->assessedFines(); }
     public function assessedFinesPage(int $page): array
     {
         $pagination = Paginator::page($this->loans->countAssessedFines(), $page, 25);

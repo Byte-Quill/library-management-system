@@ -14,11 +14,6 @@ final class AuthorService
     {
     }
 
-    public function list(): array
-    {
-        return $this->authors->all();
-    }
-
     public function listWithStatus(): array
     {
         return $this->authors->allWithStatus();

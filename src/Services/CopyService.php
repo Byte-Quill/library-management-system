@@ -19,8 +19,6 @@ final class CopyService
     {
     }
 
-    public function all(): array { return $this->copies->all(); }
-
     public function page(int $page): array
     {
         $pagination = Paginator::page($this->copies->countAll(), $page, 25);

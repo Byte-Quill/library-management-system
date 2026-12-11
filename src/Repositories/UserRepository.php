@@ -42,13 +42,6 @@ final class UserRepository
         return $statement->fetchAll() ?: [];
     }
 
-    public function allMembersWithStatus(): array
-    {
-        $statement = $this->db->prepare("SELECT u.id, u.name, u.email, u.created_at, u.status FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'member' AND u.status IN ('active', 'suspended') ORDER BY u.created_at DESC");
-        $statement->execute();
-        return $statement->fetchAll() ?: [];
-    }
-
     public function pageMembersWithStatus(int $limit, int $offset): array
     {
         $statement = $this->db->prepare("SELECT u.id, u.name, u.email, u.created_at, u.status FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'member' AND u.status IN ('active', 'suspended') ORDER BY u.created_at DESC LIMIT :limit OFFSET :offset");
