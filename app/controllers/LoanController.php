@@ -18,7 +18,16 @@ final class LoanController
     public function librarian(): void
     {
         $user = AuthorizationMiddleware::requireRole(['librarian', 'administrator']); $error = null; $success = null;
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { try { verify_csrf($_POST['csrf_token'] ?? null); if (($_POST['action'] ?? '') === 'issue') { $memberId = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]); if ($memberId === false) throw new InvalidArgumentException('A valid member is required.'); $this->loans->issue($memberId, str_param($_POST['copy_id'] ?? ''), (int) $user['id']); $success = 'Book issued.'; } elseif (($_POST['action'] ?? '') === 'return_accession') { $this->loans->returnByAccession(str_param($_POST['accession_number'] ?? ''), (int) $user['id']); $success = 'Book returned.'; } else { $this->loans->returnLoan(str_param($_POST['loan_id'] ?? ''), (int) $user['id']); $success = 'Book returned.'; } } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to complete circulation request.'; } }
-        $search = trim(str_param($_GET['q'] ?? '')); $loans = $this->loans->activeForReturn($search); $members = $this->users?->allMembers() ?? []; $staffCopies = $this->loans->availableCopiesForStaff(); require dirname(__DIR__) . '/views/loans/librarian.php';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { try { verify_csrf($_POST['csrf_token'] ?? null); if (($_POST['action'] ?? '') === 'issue') { $memberId = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]); if ($memberId === false) throw new InvalidArgumentException('A valid member is required.'); $this->loans->issue($memberId, str_param($_POST['copy_id'] ?? ''), (int) $user['id']); $success = 'Book issued.'; } elseif (($_POST['action'] ?? '') === 'pay_fine') { $this->loans->payFine(str_param($_POST['loan_id'] ?? ''), str_param($_POST['payment_method'] ?? '') ?: null); $success = 'Fine marked paid.'; } elseif (($_POST['action'] ?? '') === 'waive_fine') { $this->loans->waiveFine(str_param($_POST['loan_id'] ?? ''), (int) $user['id']); $success = 'Fine waived.'; } elseif (($_POST['action'] ?? '') === 'return_accession') { $result = $this->loans->returnByAccession(str_param($_POST['accession_number'] ?? ''), (int) $user['id']); $success = $this->returnSuccessMessage($result); } else { $result = $this->loans->returnLoan(str_param($_POST['loan_id'] ?? ''), (int) $user['id']); $success = $this->returnSuccessMessage($result); } } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to complete circulation request.'; } }
+        $search = trim(str_param($_GET['q'] ?? '')); $loans = $this->loans->activeForReturn($search); $assessedFines = $this->loans->assessedFines(); $members = $this->users?->allMembers() ?? []; $staffCopies = $this->loans->availableCopiesForStaff(); require dirname(__DIR__) . '/views/loans/librarian.php';
+    }
+
+    /** @param array{charged_days:int, amount:float, daily_rate:float} $result */
+    private function returnSuccessMessage(array $result): string
+    {
+        if ($result['amount'] <= 0) {
+            return 'Book returned.';
+        }
+        return sprintf('Book returned. Fine assessed: %s (%d day(s) at %s/day).', number_format($result['amount'], 2), $result['charged_days'], number_format($result['daily_rate'], 2));
     }
 }

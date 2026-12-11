@@ -179,8 +179,10 @@ final class LoanRepository
         return $id === false ? null : (int) $id;
     }
 
-    public function returnLoan(int $loanId, array $fine, ?int $returnedBy = null): void
+    /** @return array{late_days:int, charged_days:int, amount:float, daily_rate:float, grace_days:int} */
+    public function returnLoan(int $loanId, array $fine, ?int $returnedBy = null): array
     {
+        $result = ['late_days' => 0, 'charged_days' => 0, 'amount' => 0.0, 'daily_rate' => (float) $fine['daily_rate'], 'grace_days' => (int) $fine['grace_days']];
         $this->db->beginTransaction();
         try {
             // Compute lateness on the database server: due_at was written
@@ -190,6 +192,7 @@ final class LoanRepository
             if (!$loan || $loan['returned_at'] !== null) throw new InvalidArgumentException('This loan has already been returned.');
             $lateDays = max(0, (int) $loan['late_days'] - $fine['grace_days']);
             $amount = min($fine['max_amount'], $lateDays * $fine['daily_rate']);
+            $result = ['late_days' => (int) $loan['late_days'], 'charged_days' => $lateDays, 'amount' => (float) $amount, 'daily_rate' => (float) $fine['daily_rate'], 'grace_days' => (int) $fine['grace_days']];
             $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fine, fine_status = :fine_status, returned_by = :returned_by WHERE id = :id AND returned_at IS NULL');
             $update->bindValue(':fine', number_format($amount, 2, '.', ''));
             $update->bindValue(':fine_status', $amount > 0 ? 'assessed' : 'none');
@@ -199,5 +202,27 @@ final class LoanRepository
             $this->db->prepare("UPDATE book_copies SET status = 'available' WHERE id = :copy_id AND status = 'borrowed'")->execute(['copy_id' => $loan['copy_id']]);
             $this->db->commit();
         } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
+        return $result;
+    }
+
+    public function assessedFines(): array
+    {
+        return $this->db->query("SELECT l.id, l.fine_amount, l.returned_at, b.title, u.name AS member_name, c.accession_number FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.fine_status = 'assessed' ORDER BY l.returned_at DESC LIMIT 100")->fetchAll();
+    }
+
+    public function markFinePaid(int $loanId, ?string $method): bool
+    {
+        $statement = $this->db->prepare("UPDATE loans SET fine_status = 'paid', fine_paid_at = NOW(), fine_payment_method = :method WHERE id = :id AND fine_status = 'assessed'");
+        $statement->bindValue(':method', $method, $method === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(':id', $loanId, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->rowCount() === 1;
+    }
+
+    public function waiveFine(int $loanId, int $staffId): bool
+    {
+        $statement = $this->db->prepare("UPDATE loans SET fine_status = 'waived', fine_waived_by = :staff_id WHERE id = :id AND fine_status = 'assessed'");
+        $statement->execute(['staff_id' => $staffId, 'id' => $loanId]);
+        return $statement->rowCount() === 1;
     }
 }

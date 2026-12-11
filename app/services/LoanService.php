@@ -36,21 +36,41 @@ final class LoanService
         if ($copyId === null) throw new InvalidArgumentException('No available copy found for that accession number.');
         $this->issue($memberId, (string) $copyId);
     }
-    public function returnByAccession(string $accession, ?int $returnedBy = null): void
+    /** @return array{late_days:int, charged_days:int, amount:float, daily_rate:float, grace_days:int} */
+    public function returnByAccession(string $accession, ?int $returnedBy = null): array
     {
         $accession = trim($accession);
         if ($accession === '') throw new InvalidArgumentException('An accession number is required.');
         $loanId = $this->loans->findActiveLoanIdByAccession($accession);
         if ($loanId === null) throw new InvalidArgumentException('No active loan found for that accession number.');
-        $this->returnLoan((string) $loanId, $returnedBy);
+        return $this->returnLoan((string) $loanId, $returnedBy);
     }
     public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
-    public function returnLoan(string $loanId, ?int $returnedBy = null): void
+    /** @return array{late_days:int, charged_days:int, amount:float, daily_rate:float, grace_days:int} */
+    public function returnLoan(string $loanId, ?int $returnedBy = null): array
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
-        $this->loans->returnLoan($id, $this->config['fine'], $returnedBy);
+        $result = $this->loans->returnLoan($id, $this->config['fine'], $returnedBy);
         // A returned copy may satisfy a queued reservation.
         $this->refreshReservations();
+        return $result;
+    }
+    public function assessedFines(): array { return $this->loans->assessedFines(); }
+    public function payFine(string $loanId, ?string $method): void
+    {
+        $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $method = $method !== null ? trim($method) : null;
+        if ($method === '') $method = null;
+        if ($id === false || ($method !== null && strlen($method) > 40) || !$this->loans->markFinePaid($id, $method)) {
+            throw new InvalidArgumentException('This fine cannot be marked paid.');
+        }
+    }
+    public function waiveFine(string $loanId, int $staffId): void
+    {
+        $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false || !$this->loans->waiveFine($id, $staffId)) {
+            throw new InvalidArgumentException('This fine cannot be waived.');
+        }
     }
 }
