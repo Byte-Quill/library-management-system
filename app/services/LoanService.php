@@ -19,7 +19,7 @@ final class LoanService
     {
         $id = filter_var($copyId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid copy is required.');
-        $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days'], $issuedBy);
+        $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days'], $issuedBy, (int) ($this->config['overdue_block_days'] ?? 0));
     }
     public function availableCopiesForStaff(): array { return $this->copies?->allAvailable() ?? []; }
     public function renew(int $memberId, string $loanId): void

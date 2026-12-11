@@ -14,7 +14,7 @@ final class LoanRepository
         return $statement->fetchAll();
     }
 
-    public function issue(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null): void
+    public function issue(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null, int $overdueBlockDays = 0): void
     {
         // Retry once on InnoDB deadlock: this transaction locks copies then
         // reservations, while expireAndPromote() can lock them in the
@@ -23,7 +23,7 @@ final class LoanRepository
         for ($attempt = 0; $attempt < 2; $attempt++) {
             $this->db->beginTransaction();
             try {
-                $this->issueWithinTransaction($memberId, $copyId, $maxActiveLoans, $loanDays, $issuedBy);
+                $this->issueWithinTransaction($memberId, $copyId, $maxActiveLoans, $loanDays, $issuedBy, $overdueBlockDays);
                 $this->db->commit();
                 return;
             } catch (Throwable $exception) {
@@ -40,7 +40,7 @@ final class LoanRepository
         }
     }
 
-    private function issueWithinTransaction(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null): void
+    private function issueWithinTransaction(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null, int $overdueBlockDays = 0): void
     {
         // Serialize concurrent borrows by the same member so the loan-limit
         // and duplicate-title counts below cannot both pass on stale reads
@@ -74,6 +74,18 @@ final class LoanRepository
             $duplicate->execute(['member_id' => $memberId, 'book_id' => $copyData['book_id']]);
             if ((int) $duplicate->fetchColumn() > 0) {
                 throw new InvalidArgumentException('You already have an active loan for this title.');
+            }
+            $overdue = $this->db->prepare('SELECT COUNT(*) FROM loans WHERE member_id = :member_id AND returned_at IS NULL AND due_at < DATE_SUB(NOW(), INTERVAL :block_days DAY)');
+            $overdue->bindValue(':member_id', $memberId, PDO::PARAM_INT);
+            $overdue->bindValue(':block_days', $overdueBlockDays, PDO::PARAM_INT);
+            $overdue->execute();
+            if ((int) $overdue->fetchColumn() > 0) {
+                throw new InvalidArgumentException('You have overdue books. Return them before borrowing more.');
+            }
+            $unpaid = $this->db->prepare("SELECT COALESCE(SUM(fine_amount), 0) FROM loans WHERE member_id = :member_id AND fine_status = 'assessed'");
+            $unpaid->execute(['member_id' => $memberId]);
+            if ((float) $unpaid->fetchColumn() > 0) {
+                throw new InvalidArgumentException('You have unpaid fines. Please settle them at the desk before borrowing more.');
             }
             // Compute issued_at and due_at on the database server so both
             // timestamps share one clock and timezone.
