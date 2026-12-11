@@ -17,6 +17,6 @@ final class ReservationController
     public function librarian(): void
     {
         AuthorizationMiddleware::requireRole(['librarian', 'administrator']);
-        $reservations = $this->reservations->allActive(); require dirname(__DIR__) . '/views/reservations/librarian.php';
+        $reservationsPage = $this->reservations->allActivePage((int) ($_GET['page'] ?? 1)); $reservations = $reservationsPage['reservations']; $listPage = $reservationsPage['page']; $listPages = $reservationsPage['pages']; $listTotal = $reservationsPage['total']; require dirname(__DIR__) . '/views/reservations/librarian.php';
     }
 }

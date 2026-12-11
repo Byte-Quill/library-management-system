@@ -11,6 +11,14 @@ final class ReservationService
     public function forMember(int $memberId): array { return $this->reservations->forMember($memberId); }
     public function reservableBooks(): array { return $this->reservations->reservableBooks(); }
     public function allActive(): array { return $this->reservations->allActive(); }
+    public function allActivePage(int $page): array
+    {
+        $perPage = 25;
+        $total = $this->reservations->countAllActive();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        return ['reservations' => $this->reservations->allActivePage($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
     public function create(int $memberId, string $bookId): void
     {
         $id = filter_var($bookId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

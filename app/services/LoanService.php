@@ -46,6 +46,14 @@ final class LoanService
         return $this->returnLoan((string) $loanId, $returnedBy);
     }
     public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
+    public function activeForReturnPage(?string $search, int $page): array
+    {
+        $perPage = 25;
+        $total = $this->loans->countActiveForReturn($search);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        return ['loans' => $this->loans->activeForReturnPage($search, $perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
     /** @return array{late_days:int, charged_days:int, amount:float, daily_rate:float, grace_days:int} */
     public function returnLoan(string $loanId, ?int $returnedBy = null): array
     {

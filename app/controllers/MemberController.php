@@ -34,7 +34,7 @@ final class MemberController
                 error_log($exception->__toString());
             }
         }
-        $members = $this->members->listWithStatus();
+        $membersPage = $this->members->page((int) ($_GET['page'] ?? 1)); $members = $membersPage['members']; $listPage = $membersPage['page']; $listPages = $membersPage['pages']; $listTotal = $membersPage['total'];
         require dirname(__DIR__) . '/views/members/index.php';
     }
 }

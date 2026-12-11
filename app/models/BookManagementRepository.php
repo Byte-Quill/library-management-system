@@ -12,6 +12,20 @@ final class BookManagementRepository
         return $this->db->query("SELECT b.id, b.title, b.isbn, b.status, MAX(c.name) AS category, COUNT(copies.id) AS copy_count FROM books b LEFT JOIN categories c ON c.id = b.category_id LEFT JOIN book_copies copies ON copies.book_id = b.id GROUP BY b.id, b.title, b.isbn, b.status ORDER BY b.title")->fetchAll();
     }
 
+    public function page(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare("SELECT b.id, b.title, b.isbn, b.status, MAX(c.name) AS category, COUNT(copies.id) AS copy_count FROM books b LEFT JOIN categories c ON c.id = b.category_id LEFT JOIN book_copies copies ON copies.book_id = b.id GROUP BY b.id, b.title, b.isbn, b.status ORDER BY b.title LIMIT :limit OFFSET :offset");
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll();
+    }
+
+    public function countBooks(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM books')->fetchColumn();
+    }
+
     public function create(array $book, array $authorIds): void
     {
         $this->db->beginTransaction();

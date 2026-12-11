@@ -149,18 +149,46 @@ final class LoanRepository
         }
     }
 
-    public function activeForReturn(?string $search = null): array
+    /** @return array{0:string,1:array<string,string>} FROM/WHERE fragment (no leading columns) and parameters. */
+    private function activeForReturnFromWhere(?string $search): array
     {
-        $sql = "SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.returned_at IS NULL";
+        $sql = "FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.returned_at IS NULL";
         $parameters = [];
         if ($search !== null && trim($search) !== '') {
             $like = '%' . addcslashes(trim($search), '%_\\') . '%';
             $sql .= ' AND (c.accession_number LIKE :q_accession OR b.title LIKE :q_title OR u.name LIKE :q_member)';
             $parameters = ['q_accession' => $like, 'q_title' => $like, 'q_member' => $like];
         }
-        $statement = $this->db->prepare($sql . ' ORDER BY l.due_at');
+        return [$sql, $parameters];
+    }
+
+    public function activeForReturn(?string $search = null): array
+    {
+        [$fromWhere, $parameters] = $this->activeForReturnFromWhere($search);
+        $statement = $this->db->prepare('SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue ' . $fromWhere . ' ORDER BY l.due_at');
         $statement->execute($parameters);
         return $statement->fetchAll();
+    }
+
+    public function activeForReturnPage(?string $search, int $limit, int $offset): array
+    {
+        [$fromWhere, $parameters] = $this->activeForReturnFromWhere($search);
+        $statement = $this->db->prepare('SELECT l.id, l.due_at, l.member_id, b.title, u.name AS member_name, c.accession_number, (l.due_at < NOW()) AS is_overdue ' . $fromWhere . ' ORDER BY l.due_at LIMIT :limit OFFSET :offset');
+        foreach ($parameters as $name => $value) {
+            $statement->bindValue(':' . $name, $value);
+        }
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll();
+    }
+
+    public function countActiveForReturn(?string $search): int
+    {
+        [$fromWhere, $parameters] = $this->activeForReturnFromWhere($search);
+        $statement = $this->db->prepare('SELECT COUNT(*) ' . $fromWhere);
+        $statement->execute($parameters);
+        return (int) $statement->fetchColumn();
     }
 
     public function findActiveLoanIdByAccession(string $accession): ?int

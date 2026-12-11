@@ -17,6 +17,15 @@ final class MemberService
         return $this->users->allMembersWithStatus();
     }
 
+    public function page(int $page): array
+    {
+        $perPage = 25;
+        $total = $this->users->countMembersWithStatus();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        return ['members' => $this->users->pageMembersWithStatus($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
+
     public function suspend(string $id): void
     {
         $memberId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

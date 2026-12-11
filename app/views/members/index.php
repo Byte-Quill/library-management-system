@@ -18,7 +18,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
         <button type="submit">Add member</button>
     </form>
     <section class="catalog" aria-labelledby="member-list">
-        <div class="section-heading"><h2 id="member-list">Members</h2><span class="muted"><?= e((string) count($members)) ?></span></div>
+        <div class="section-heading"><h2 id="member-list">Members</h2><span class="muted"><?= e((string) ($listTotal ?? count($members))) ?></span></div>
         <?php if ($members === []): ?><div class="empty-state"><h3>No members yet</h3></div><?php else: ?>
             <div class="book-grid">
                 <?php foreach ($members as $member): ?>
@@ -34,6 +34,13 @@ require dirname(__DIR__) . '/partials/layout-top.php';
                     </article>
                 <?php endforeach; ?>
             </div>
+        <?php endif; ?>
+        <?php if (($listPages ?? 1) > 1): ?>
+            <nav class="pagination" aria-label="Member pages">
+                <?php if ($listPage > 1): ?><a href="/manage/members?page=<?= e((string) ($listPage - 1)) ?>">Previous</a><?php endif; ?>
+                <span class="muted">Page <?= e((string) $listPage) ?> of <?= e((string) $listPages) ?></span>
+                <?php if ($listPage < $listPages): ?><a href="/manage/members?page=<?= e((string) ($listPage + 1)) ?>">Next</a><?php endif; ?>
+            </nav>
         <?php endif; ?>
     </section>
 <?php require dirname(__DIR__) . '/partials/layout-bottom.php'; ?>

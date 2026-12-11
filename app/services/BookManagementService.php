@@ -9,6 +9,15 @@ final class BookManagementService
 
     public function all(): array { return $this->books->all(); }
 
+    public function page(int $page): array
+    {
+        $perPage = 25;
+        $total = $this->books->countBooks();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        return ['books' => $this->books->page($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
+
     public function create(array $input, array $files = []): void
     {
         $title = trim((string) ($input['title'] ?? ''));

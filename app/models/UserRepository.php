@@ -45,6 +45,22 @@ final class UserRepository
         return $statement->fetchAll() ?: [];
     }
 
+    public function pageMembersWithStatus(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare("SELECT u.id, u.name, u.email, u.created_at, u.status FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'member' AND u.status IN ('active', 'suspended') ORDER BY u.created_at DESC LIMIT :limit OFFSET :offset");
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll() ?: [];
+    }
+
+    public function countMembersWithStatus(): int
+    {
+        $statement = $this->db->prepare("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.id = u.role_id WHERE r.name = 'member' AND u.status IN ('active', 'suspended')");
+        $statement->execute();
+        return (int) $statement->fetchColumn();
+    }
+
     public function setMemberStatus(int $id, string $status): bool
     {
         $statement = $this->db->prepare("UPDATE users u SET u.status = :status WHERE u.id = :id AND u.status <> :status AND EXISTS (SELECT 1 FROM roles r WHERE r.id = u.role_id AND r.name = 'member')");

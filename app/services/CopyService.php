@@ -13,6 +13,15 @@ final class CopyService
 
     public function all(): array { return $this->copies->all(); }
 
+    public function page(int $page): array
+    {
+        $perPage = 25;
+        $total = $this->copies->countAll();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        return ['copies' => $this->copies->page($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
+
     public function create(array $input): void
     {
         $bookId = filter_var($input['book_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

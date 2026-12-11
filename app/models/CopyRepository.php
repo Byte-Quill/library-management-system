@@ -19,6 +19,20 @@ final class CopyRepository
         return $statement->fetchAll();
     }
 
+    public function page(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare('SELECT c.id, c.book_id, c.accession_number, c.condition_label, c.location, c.status, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id ORDER BY b.title, c.accession_number LIMIT :limit OFFSET :offset');
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll();
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM book_copies')->fetchColumn();
+    }
+
     public function allAvailable(): array
     {
         return $this->db->query("SELECT c.id, c.accession_number, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND c.status = 'available' ORDER BY b.title, c.accession_number")->fetchAll();
