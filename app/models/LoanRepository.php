@@ -205,6 +205,32 @@ final class LoanRepository
         return $result;
     }
 
+    public function markLost(int $loanId, int $staffId, float $fee): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare('SELECT copy_id, returned_at FROM loans WHERE id = :id FOR UPDATE');
+            $statement->execute(['id' => $loanId]);
+            $loan = $statement->fetch();
+            if (!$loan || $loan['returned_at'] !== null) {
+                throw new InvalidArgumentException('This loan has already been returned.');
+            }
+            $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fee, fine_status = :fine_status, returned_by = :staff_id WHERE id = :id AND returned_at IS NULL');
+            $update->bindValue(':fee', number_format($fee, 2, '.', ''));
+            $update->bindValue(':fine_status', $fee > 0 ? 'assessed' : 'none');
+            $update->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
+            $update->bindValue(':id', $loanId, PDO::PARAM_INT);
+            $update->execute();
+            $this->db->prepare("UPDATE book_copies SET status = 'lost' WHERE id = :copy_id AND status = 'borrowed'")->execute(['copy_id' => $loan['copy_id']]);
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function assessedFines(): array
     {
         return $this->db->query("SELECT l.id, l.fine_amount, l.returned_at, b.title, u.name AS member_name, c.accession_number FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.fine_status = 'assessed' ORDER BY l.returned_at DESC LIMIT 100")->fetchAll();

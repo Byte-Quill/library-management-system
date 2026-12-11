@@ -56,6 +56,14 @@ final class LoanService
         $this->refreshReservations();
         return $result;
     }
+    public function markLost(string $loanId, int $staffId): float
+    {
+        $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
+        $fee = max(0.0, (float) ($this->config['lost_loan_fee'] ?? 25.00));
+        $this->loans->markLost($id, $staffId, $fee);
+        return $fee;
+    }
     public function assessedFines(): array { return $this->loans->assessedFines(); }
     public function payFine(string $loanId, ?string $method): void
     {
