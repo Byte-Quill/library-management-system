@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\CopyRepository;
 use InvalidArgumentException;
 use RuntimeException;
@@ -21,11 +23,8 @@ final class CopyService
 
     public function page(int $page): array
     {
-        $perPage = 25;
-        $total = $this->copies->countAll();
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['copies' => $this->copies->page($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->copies->countAll(), $page, 25);
+        return ['copies' => $this->copies->page($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
 
     public function create(array $input): void

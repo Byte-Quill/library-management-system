@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\CopyRepository;
 use App\Repositories\LoanRepository;
 use App\Repositories\ReservationRepository;
@@ -56,11 +58,8 @@ final class LoanService
     public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
     public function activeForReturnPage(?string $search, int $page): array
     {
-        $perPage = 25;
-        $total = $this->loans->countActiveForReturn($search);
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['loans' => $this->loans->activeForReturnPage($search, $perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->loans->countActiveForReturn($search), $page, 25);
+        return ['loans' => $this->loans->activeForReturnPage($search, $pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
     /** @return array{late_days:int, charged_days:int, amount:float, daily_rate:float, grace_days:int} */
     public function returnLoan(string $loanId, ?int $returnedBy = null): array

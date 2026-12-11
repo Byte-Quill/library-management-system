@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\BookManagementRepository;
 use InvalidArgumentException;
 use PDOException;
@@ -18,11 +20,8 @@ final class BookManagementService
 
     public function page(int $page): array
     {
-        $perPage = 25;
-        $total = $this->books->countBooks();
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['books' => $this->books->page($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->books->countBooks(), $page, 25);
+        return ['books' => $this->books->page($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
 
     public function create(array $input, array $files = []): void

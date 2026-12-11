@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\UserRepository;
 use InvalidArgumentException;
 
@@ -24,11 +26,8 @@ final class MemberService
 
     public function page(int $page): array
     {
-        $perPage = 25;
-        $total = $this->users->countMembersWithStatus();
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['members' => $this->users->pageMembersWithStatus($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->users->countMembersWithStatus(), $page, 25);
+        return ['members' => $this->users->pageMembersWithStatus($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
 
     public function suspend(string $id): void

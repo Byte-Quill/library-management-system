@@ -49,6 +49,7 @@ $classes = [
     'App\\Services\\ReservationService',
     'App\\Services\\UploadService',
     'App\\Repositories\\UserRepository',
+    'App\\Support\\Paginator',
 ];
 foreach ($classes as $class) {
     if (!class_exists($class)) {

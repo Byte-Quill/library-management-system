@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\AuditRepository;
 use Throwable;
 
@@ -24,10 +26,7 @@ final class AuditService
 
     public function page(int $page): array
     {
-        $perPage = 25;
-        $total = $this->audits->count();
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['logs' => $this->audits->page($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->audits->count(), $page, 25);
+        return ['logs' => $this->audits->page($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
 }

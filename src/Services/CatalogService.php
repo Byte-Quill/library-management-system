@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\BookRepository;
 
 final class CatalogService
@@ -33,8 +35,7 @@ final class CatalogService
 
     public function browse(array $input): array
     {
-        $page = max(1, min(10000, (int) ($input['page'] ?? 1)));
-        $perPage = 12;
+        $requestedPage = (int) ($input['page'] ?? 1);
         $filters = [
             'query' => trim(str_param($input['q'] ?? '')),
             'category_id' => filter_var($input['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null,
@@ -42,16 +43,14 @@ final class CatalogService
             'publication_year' => filter_var($input['publication_year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]) ?: null,
             'availability' => in_array($input['availability'] ?? '', ['available', 'unavailable'], true) ? $input['availability'] : '',
         ];
-        $total = $this->books->count($filters);
-        $totalPages = max(1, (int) ceil($total / $perPage));
-        $page = min($page, $totalPages);
+        $pagination = Paginator::page($this->books->count($filters), $requestedPage, 12);
         return [
-            'books' => $this->books->search($filters, $perPage, ($page - 1) * $perPage),
+            'books' => $this->books->search($filters, $pagination['per_page'], $pagination['offset']),
             'filters' => $filters,
-            'page' => $page,
-            'per_page' => $perPage,
-            'total' => $total,
-            'total_pages' => $totalPages,
+            'page' => $pagination['page'],
+            'per_page' => $pagination['per_page'],
+            'total' => $pagination['total'],
+            'total_pages' => $pagination['pages'],
         ];
     }
 }

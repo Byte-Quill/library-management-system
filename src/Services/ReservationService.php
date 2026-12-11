@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Paginator;
+
 use App\Repositories\ReservationRepository;
 use InvalidArgumentException;
 use Throwable;
@@ -19,11 +21,8 @@ final class ReservationService
     public function allActive(): array { return $this->reservations->allActive(); }
     public function allActivePage(int $page): array
     {
-        $perPage = 25;
-        $total = $this->reservations->countAllActive();
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-        return ['reservations' => $this->reservations->allActivePage($perPage, ($page - 1) * $perPage), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        $pagination = Paginator::page($this->reservations->countAllActive(), $page, 25);
+        return ['reservations' => $this->reservations->allActivePage($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
     }
     public function create(int $memberId, string $bookId): void
     {
