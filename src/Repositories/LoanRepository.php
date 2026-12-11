@@ -289,6 +289,20 @@ final class LoanRepository
         return $this->db->query("SELECT l.id, l.fine_amount, l.returned_at, b.title, u.name AS member_name, c.accession_number FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.fine_status = 'assessed' ORDER BY l.returned_at DESC LIMIT 100")->fetchAll();
     }
 
+    public function assessedFinesPage(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare("SELECT l.id, l.fine_amount, l.returned_at, b.title, u.name AS member_name, c.accession_number FROM loans l INNER JOIN users u ON u.id = l.member_id INNER JOIN book_copies c ON c.id = l.copy_id INNER JOIN books b ON b.id = c.book_id WHERE l.fine_status = 'assessed' ORDER BY l.returned_at DESC LIMIT :limit OFFSET :offset");
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+        return $statement->fetchAll();
+    }
+
+    public function countAssessedFines(): int
+    {
+        return (int) $this->db->query("SELECT COUNT(*) FROM loans WHERE fine_status = 'assessed'")->fetchColumn();
+    }
+
     public function markFinePaid(int $loanId, ?string $method): bool
     {
         $statement = $this->db->prepare("UPDATE loans SET fine_status = 'paid', fine_paid_at = NOW(), fine_payment_method = :method WHERE id = :id AND fine_status = 'assessed'");

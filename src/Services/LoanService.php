@@ -80,6 +80,11 @@ final class LoanService
         return $fee;
     }
     public function assessedFines(): array { return $this->loans->assessedFines(); }
+    public function assessedFinesPage(int $page): array
+    {
+        $pagination = Paginator::page($this->loans->countAssessedFines(), $page, 25);
+        return ['fines' => $this->loans->assessedFinesPage($pagination['per_page'], $pagination['offset']), 'page' => $pagination['page'], 'pages' => $pagination['pages'], 'total' => $pagination['total']];
+    }
     public function payFine(string $loanId, ?string $method): void
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

@@ -90,7 +90,11 @@ final class LoanController
         $listPage = $returnsPage['page'];
         $listPages = $returnsPage['pages'];
         $listTotal = $returnsPage['total'];
-        $assessedFines = $this->loans->assessedFines();
+        $finesPage = $this->loans->assessedFinesPage((int) ($_GET['fine_page'] ?? 1));
+        $assessedFines = $finesPage['fines'];
+        $finePage = $finesPage['page'];
+        $finePages = $finesPage['pages'];
+        $fineTotal = $finesPage['total'];
         $members = $this->users?->allMembers() ?? [];
         $staffCopies = $this->loans->availableCopiesForStaff();
         require dirname(__DIR__, 2) . '/app/views/loans/librarian.php';
