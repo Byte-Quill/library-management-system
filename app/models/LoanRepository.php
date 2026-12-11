@@ -14,7 +14,7 @@ final class LoanRepository
         return $statement->fetchAll();
     }
 
-    public function issue(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays): void
+    public function issue(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null): void
     {
         // Retry once on InnoDB deadlock: this transaction locks copies then
         // reservations, while expireAndPromote() can lock them in the
@@ -23,7 +23,7 @@ final class LoanRepository
         for ($attempt = 0; $attempt < 2; $attempt++) {
             $this->db->beginTransaction();
             try {
-                $this->issueWithinTransaction($memberId, $copyId, $maxActiveLoans, $loanDays);
+                $this->issueWithinTransaction($memberId, $copyId, $maxActiveLoans, $loanDays, $issuedBy);
                 $this->db->commit();
                 return;
             } catch (Throwable $exception) {
@@ -40,7 +40,7 @@ final class LoanRepository
         }
     }
 
-    private function issueWithinTransaction(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays): void
+    private function issueWithinTransaction(int $memberId, int $copyId, int $maxActiveLoans, int $loanDays, ?int $issuedBy = null): void
     {
         // Serialize concurrent borrows by the same member so the loan-limit
         // and duplicate-title counts below cannot both pass on stale reads
@@ -77,9 +77,10 @@ final class LoanRepository
             }
             // Compute issued_at and due_at on the database server so both
             // timestamps share one clock and timezone.
-            $loan = $this->db->prepare('INSERT INTO loans (copy_id, member_id, issued_at, due_at) VALUES (:copy_id, :member_id, NOW(), DATE_ADD(NOW(), INTERVAL :loan_days DAY))');
+            $loan = $this->db->prepare('INSERT INTO loans (copy_id, member_id, issued_by, issued_at, due_at) VALUES (:copy_id, :member_id, :issued_by, NOW(), DATE_ADD(NOW(), INTERVAL :loan_days DAY))');
             $loan->bindValue(':copy_id', $copyId, PDO::PARAM_INT);
             $loan->bindValue(':member_id', $memberId, PDO::PARAM_INT);
+            $loan->bindValue(':issued_by', $issuedBy, $issuedBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $loan->bindValue(':loan_days', $loanDays, PDO::PARAM_INT);
             $loan->execute();
             $this->db->prepare("UPDATE book_copies SET status = 'borrowed' WHERE id = :copy_id")->execute(['copy_id' => $copyId]);

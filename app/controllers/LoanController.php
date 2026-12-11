@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class LoanController
 {
-    public function __construct(private LoanService $loans)
+    public function __construct(private LoanService $loans, private ?UserRepository $users = null)
     {
     }
 
@@ -17,8 +17,8 @@ final class LoanController
 
     public function librarian(): void
     {
-        AuthorizationMiddleware::requireRole(['librarian', 'administrator']); $error = null; $success = null;
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { try { verify_csrf($_POST['csrf_token'] ?? null); $this->loans->returnLoan((string) ($_POST['loan_id'] ?? '')); $success = 'Book returned.'; } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to return this book.'; } }
-        $loans = $this->loans->activeForReturn(); require dirname(__DIR__) . '/views/loans/librarian.php';
+        $user = AuthorizationMiddleware::requireRole(['librarian', 'administrator']); $error = null; $success = null;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { try { verify_csrf($_POST['csrf_token'] ?? null); if (($_POST['action'] ?? '') === 'issue') { $memberId = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]); if ($memberId === false) throw new InvalidArgumentException('A valid member is required.'); $this->loans->issue($memberId, (string) ($_POST['copy_id'] ?? ''), (int) $user['id']); $success = 'Book issued.'; } else { $this->loans->returnLoan((string) ($_POST['loan_id'] ?? '')); $success = 'Book returned.'; } } catch (Throwable $exception) { $error = $exception instanceof InvalidArgumentException ? $exception->getMessage() : 'Unable to complete circulation request.'; } }
+        $loans = $this->loans->activeForReturn(); $members = $this->users?->allMembers() ?? []; $staffCopies = $this->loans->availableCopiesForStaff(); require dirname(__DIR__) . '/views/loans/librarian.php';
     }
 }

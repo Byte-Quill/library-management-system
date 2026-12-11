@@ -19,6 +19,11 @@ final class CopyRepository
         return $statement->fetchAll();
     }
 
+    public function allAvailable(): array
+    {
+        return $this->db->query("SELECT c.id, c.accession_number, b.title FROM book_copies c INNER JOIN books b ON b.id = c.book_id WHERE b.status = 'active' AND c.status = 'available' ORDER BY b.title, c.accession_number")->fetchAll();
+    }
+
     public function create(array $copy): bool
     {
         return $this->db->prepare('INSERT INTO book_copies (book_id, accession_number, condition_label, location, status) VALUES (:book_id, :accession_number, :condition_label, :location, :status)')->execute($copy);

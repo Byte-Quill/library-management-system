@@ -15,12 +15,13 @@ final class LoanService
             try { $this->reservations->expireAndPromote(); } catch (Throwable $exception) { error_log($exception->__toString()); }
         }
     }
-    public function issue(int $memberId, string $copyId): void
+    public function issue(int $memberId, string $copyId, ?int $issuedBy = null): void
     {
         $id = filter_var($copyId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid copy is required.');
-        $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days']);
+        $this->loans->issue($memberId, $id, $this->config['max_active_loans'], $this->config['loan_days'], $issuedBy);
     }
+    public function availableCopiesForStaff(): array { return $this->copies?->allAvailable() ?? []; }
     public function renew(int $memberId, string $loanId): void
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
