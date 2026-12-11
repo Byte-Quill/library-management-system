@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS loans (
     copy_id BIGINT UNSIGNED NOT NULL,
     member_id BIGINT UNSIGNED NOT NULL,
     issued_by BIGINT UNSIGNED NULL,
+    returned_by BIGINT UNSIGNED NULL,
     issued_at DATETIME NOT NULL,
     due_at DATETIME NOT NULL,
     returned_at DATETIME NULL,
@@ -92,6 +93,7 @@ CREATE TABLE IF NOT EXISTS loans (
     CONSTRAINT fk_loans_copy FOREIGN KEY (copy_id) REFERENCES book_copies(id),
     CONSTRAINT fk_loans_member FOREIGN KEY (member_id) REFERENCES users(id),
     CONSTRAINT fk_loans_issuer FOREIGN KEY (issued_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_loans_returner FOREIGN KEY (returned_by) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_loans_member_active (member_id, returned_at),
     INDEX idx_loans_copy_active (copy_id, returned_at),
     INDEX idx_loans_due_active (due_at, returned_at)

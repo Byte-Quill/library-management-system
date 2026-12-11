@@ -36,20 +36,20 @@ final class LoanService
         if ($copyId === null) throw new InvalidArgumentException('No available copy found for that accession number.');
         $this->issue($memberId, (string) $copyId);
     }
-    public function returnByAccession(string $accession): void
+    public function returnByAccession(string $accession, ?int $returnedBy = null): void
     {
         $accession = trim($accession);
         if ($accession === '') throw new InvalidArgumentException('An accession number is required.');
         $loanId = $this->loans->findActiveLoanIdByAccession($accession);
         if ($loanId === null) throw new InvalidArgumentException('No active loan found for that accession number.');
-        $this->returnLoan((string) $loanId);
+        $this->returnLoan((string) $loanId, $returnedBy);
     }
     public function activeForReturn(?string $search = null): array { return $this->loans->activeForReturn($search); }
-    public function returnLoan(string $loanId): void
+    public function returnLoan(string $loanId, ?int $returnedBy = null): void
     {
         $id = filter_var($loanId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) throw new InvalidArgumentException('A valid loan is required.');
-        $this->loans->returnLoan($id, $this->config['fine']);
+        $this->loans->returnLoan($id, $this->config['fine'], $returnedBy);
         // A returned copy may satisfy a queued reservation.
         $this->refreshReservations();
     }

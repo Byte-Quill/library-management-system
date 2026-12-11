@@ -167,7 +167,7 @@ final class LoanRepository
         return $id === false ? null : (int) $id;
     }
 
-    public function returnLoan(int $loanId, array $fine): void
+    public function returnLoan(int $loanId, array $fine, ?int $returnedBy = null): void
     {
         $this->db->beginTransaction();
         try {
@@ -178,8 +178,11 @@ final class LoanRepository
             if (!$loan || $loan['returned_at'] !== null) throw new InvalidArgumentException('This loan has already been returned.');
             $lateDays = max(0, (int) $loan['late_days'] - $fine['grace_days']);
             $amount = min($fine['max_amount'], $lateDays * $fine['daily_rate']);
-            $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fine WHERE id = :id AND returned_at IS NULL');
-            $update->execute(['fine' => number_format($amount, 2, '.', ''), 'id' => $loanId]);
+            $update = $this->db->prepare('UPDATE loans SET returned_at = NOW(), fine_amount = :fine, returned_by = :returned_by WHERE id = :id AND returned_at IS NULL');
+            $update->bindValue(':fine', number_format($amount, 2, '.', ''));
+            $update->bindValue(':returned_by', $returnedBy, $returnedBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $update->bindValue(':id', $loanId, PDO::PARAM_INT);
+            $update->execute();
             $this->db->prepare("UPDATE book_copies SET status = 'available' WHERE id = :copy_id AND status = 'borrowed'")->execute(['copy_id' => $loan['copy_id']]);
             $this->db->commit();
         } catch (Throwable $exception) { $this->db->rollBack(); throw $exception; }
