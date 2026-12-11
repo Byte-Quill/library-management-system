@@ -155,7 +155,7 @@ Keep SQL out of views, business rules out of templates, and authorization in mid
    php scripts/create-admin.php
    ```
 
-   The script prompts for name, email, and password (or reads `APP_ADMIN_NAME`, `APP_ADMIN_EMAIL`, and `APP_ADMIN_PASSWORD` from the environment) and refuses to run once an administrator exists.
+   The script prompts for name, email, and password (or reads `APP_ADMIN_NAME`, `APP_ADMIN_EMAIL`, and `APP_ADMIN_PASSWORD` from the environment) and refuses to run once an administrator exists. On hosts without CLI access (such as InfinityFree shared hosting), use `public/setup-first-admin.php` instead — see the InfinityFree Deployment section below.
 4. Set `APP_ENV=development` only for local work.
 5. Start the server from the project root:
 
@@ -176,6 +176,8 @@ All supported values are listed in `.env.example`:
 - `APP_ENV`: `development` or `production`
 - `APP_URL`: canonical application URL
 - `DB_URL`, or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`: database connection
+- `DB_SSL_MODE`: MySQL TLS mode (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`; also accepted as `?ssl-mode=` in `DB_URL`). Set `REQUIRED` on hosts that require MySQL over TLS, such as InfinityFree
+- `SETUP_TOKEN`: one-time token for `public/setup-first-admin.php` on hosts without CLI access; remove after creating the first administrator
 - `SESSION_TIMEOUT`, `SESSION_ABSOLUTE`: session inactivity and absolute lifetimes in seconds
 - `TRUSTED_PROXIES`: comma-separated reverse-proxy IPs allowed to set `X-Forwarded-Proto` (empty when reached directly)
 - `MAX_ACTIVE_LOANS`: member loan limit
@@ -244,17 +246,84 @@ Before release, test authentication, authorization boundaries, CSRF, XSS, SQL in
 
 ## InfinityFree Deployment
 
-The primary target is a single public root such as `htdocs`:
+InfinityFree has no SSH or shell access, so the normal `setup-db.sh` / `create-admin.php` CLI flow does not apply there. Use the control panel instead:
 
-1. Create the MySQL database and user in the hosting control panel.
-2. Upload the project contents to the public root.
-3. Set production values in `.env` without committing the file.
-4. Run the SQL files through the provider's database tool.
-5. Keep the root `.htaccess` enabled.
-6. Verify direct requests to `app/`, `database/`, and `storage/` are denied.
-7. Ensure logs and uploads are writable only as required and cannot execute.
-8. Enable HTTPS and use the HTTPS application URL.
-9. Test login, catalog browsing, and one protected route after deployment.
+### 1. Prepare the hosting account
+
+1. Create a free account and add your domain, or use a free subdomain (`*.epizy.com`).
+2. In the panel, open the SSL section and activate a certificate for the domain. Wait until it is reported active before forcing HTTPS (step 7).
+3. Set the PHP version to **8.2 or newer** (panel PHP selector). This app needs PDO MySQL, mbstring, and fileinfo, which are enabled by default. To verify, temporarily upload a file `htdocs/info.php` containing `<?php phpinfo();`, open it, check the versions/extensions, then delete the file.
+4. In **MySQL Databases**, create a database. Note the four values the panel shows:
+   - MySQL hostname, for example `sql123.infinityfree.com`
+   - Database name, for example `epiz_12345678_library`
+   - Username, for example `epiz_12345678`
+   - The database password you set
+
+### 2. Upload the project
+
+Zip the project contents **without** `.git/`, `audit/`, and your local `.env` (the server gets its own `.env` in step 3), then upload the zip via the panel File Manager into `htdocs/` and extract it there. `htdocs/` should then contain `.htaccess`, `app/`, `public/`, `src/`, `database/`, `scripts/`, `storage/`, and `docs/`. No Composer run is needed: the fallback autoloader resolves `App\` classes from `src/` directly.
+
+(FTP with FileZilla into `htdocs/` works too, and is faster for the `docs/screenshots/` images.)
+
+### 3. Create `.env` on the server
+
+In the File Manager, create `htdocs/.env` with exactly these keys (the root `.htaccess` denies web access to `.env`):
+
+```ini
+APP_ENV=production
+APP_URL=https://your-domain.example
+DB_HOST=sql123.infinityfree.com
+DB_PORT=3306
+DB_NAME=epiz_12345678_library
+DB_USER=epiz_12345678
+DB_PASS=your-database-password
+DB_SSL_MODE=REQUIRED
+SETUP_TOKEN=pick-a-random-32-character-secret
+```
+
+`DB_SSL_MODE=REQUIRED` is needed on hosts that only accept MySQL connections over TLS. Generate `SETUP_TOKEN` locally (any password manager / random generator); it is only used once, in step 5.
+
+### 4. Import the database with phpMyAdmin
+
+In the panel, open **phpMyAdmin**, select your database, then **Import** these files in this order:
+
+1. `database/001_schema.sql`
+2. `database/002_seed.sql`
+3. `database/003_password_resets.sql`
+
+This is the fresh-install baseline. (Files `004_*.sql` and later are only for upgrading an existing older database; use `migrate-db.sh` locally for that.)
+
+### 5. Create the first administrator in the browser
+
+CLI access is unavailable on InfinityFree, so use the guarded setup page:
+
+1. Open `https://your-domain.example/setup-first-admin.php`.
+2. Enter the `SETUP_TOKEN` from `.env`, plus the administrator name, email, and password.
+3. Submit. The page refuses to run once any administrator exists.
+4. **Delete `public/setup-first-admin.php` via the File Manager, and remove the `SETUP_TOKEN` line from `.env`.** Both steps matter.
+
+### 6. File permissions
+
+In the File Manager, set permissions (chmod) `storage/logs` and `storage/uploads` to `755`. If uploads fail, raise them to `777` — the root `.htaccess` already blocks direct web access to `storage/`, and uploaded files get generated names.
+
+### 7. Force HTTPS (after the certificate is active)
+
+In `htdocs/.htaccess`, uncomment the two-line HTTPS redirect block at the top. Do not uncomment it before the certificate in step 1 is active, or the site will be unreachable until issuance finishes.
+
+### 8. Verify
+
+1. Open the home page: catalog loads, no 500 error page.
+2. Log in with the administrator created in step 5.
+3. As a smoke test, register a member, then borrow and return a copy.
+4. Direct requests to `/app/`, `/database/`, `/storage/`, `/.env`, and `/scripts/` must return **403**. The bundled root `.htaccess` handles this; if any of them returns 200 or source code, do not use the site until `.htaccess` is fixed.
+5. Delete any temporary `info.php` from step 1.
+
+### InfinityFree notes
+
+- **Password-reset email:** free hosting mail sending is unreliable and often disabled, so reset links may never arrive. Administrators can set a temporary password for any member on the Members page instead.
+- **Scheduled tasks:** reservation expiry/promotion normally runs from `scripts/tick.php` on a cron (see Database Guide). If the panel offers cron jobs, schedule `php /htdocs/scripts/tick.php` every 5 minutes; otherwise expiry still refreshes inline on returns and cancellations, just less promptly.
+- **Free-plan ad script:** InfinityFree injects an ad script into pages on free subdomains. This app sends a strict `Content-Security-Policy: script-src 'self'`, so that script is blocked in the browser console. Pages work normally; the injected ads simply do not load.
+- **Custom domains** remove the subdomain advertising and are recommended for production use.
 
 If the account supports files outside the document root, move `app`, `database`, and `storage` above the public root and update the bootstrap path. Treat this as an optional stronger arrangement, not a hosting requirement.
 

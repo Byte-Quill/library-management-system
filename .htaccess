@@ -1,6 +1,12 @@
 Options -Indexes
 RewriteEngine On
 
+# Force HTTPS: uncomment ONLY after a valid certificate is active for the
+# domain (InfinityFree panel: SSL section). Uncommenting too early locks
+# you out of the site until certificate issuance finishes.
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
 # Serve static assets from public/assets when the document root is the
 # project root (single-root shared hosting layout). When the document
 # root is already public/, the file exists and this rule is skipped.

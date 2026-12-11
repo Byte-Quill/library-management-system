@@ -8,8 +8,19 @@ function database(array $config): PDO
         return $connection;
     }
 
+    $dsn = $config['database']['dsn'];
+
+    // Hosts that require MySQL over TLS (e.g. InfinityFree): set
+    // DB_SSL_MODE=REQUIRED, or ?ssl-mode=REQUIRED in DB_URL. The
+    // ssl-mode DSN attribute is understood by mysqlnd builds; drivers
+    // without TLS support ignore it and connect as before.
+    $sslMode = $config['database']['ssl_mode'] ?? '';
+    if ($sslMode !== '' && !str_contains($dsn, 'ssl-mode=')) {
+        $dsn .= ';ssl-mode=' . $sslMode;
+    }
+
     $connection = new PDO(
-        $config['database']['dsn'],
+        $dsn,
         $config['database']['username'],
         $config['database']['password'],
         [

@@ -54,18 +54,32 @@ function databaseUrlConfig(?string $url): ?array
     }
 
     $database = ltrim($parsed['path'] ?? '/', '/');
+    $query = [];
+    parse_str($parsed['query'] ?? '', $query);
+    $sslMode = strtoupper((string) ($query['ssl-mode'] ?? $query['ssl_mode'] ?? ''));
     return [
         'dsn' => sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $parsed['host'], (string) ($parsed['port'] ?? 3306), $database),
         'username' => rawurldecode($parsed['user'] ?? ''),
         'password' => rawurldecode($parsed['pass'] ?? ''),
+        'ssl_mode' => in_array($sslMode, ['DISABLED', 'PREFERRED', 'REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'], true) ? $sslMode : '',
     ];
+}
+
+function sslModeConfig(): string
+{
+    $mode = strtoupper(env('DB_SSL_MODE', ''));
+    return in_array($mode, ['DISABLED', 'PREFERRED', 'REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'], true) ? $mode : '';
 }
 
 $dbConfig = databaseUrlConfig(env('DB_URL')) ?? [
     'dsn' => sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', env('DB_HOST', '127.0.0.1'), env('DB_PORT', '3306'), env('DB_NAME', 'digital_library')),
     'username' => env('DB_USER', ''),
     'password' => env('DB_PASS', ''),
+    'ssl_mode' => sslModeConfig(),
 ];
+if (($dbConfig['ssl_mode'] ?? '') === '') {
+    $dbConfig['ssl_mode'] = sslModeConfig();
+}
 
 return [
     'env' => env('APP_ENV', 'production'),
