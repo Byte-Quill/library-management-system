@@ -18,7 +18,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
         <button type="submit">Add member</button>
     </form>
     <section class="catalog" aria-labelledby="member-list">
-        <div class="section-heading"><h2 id="member-list">Members</h2><span class="muted"><?= e((string) ($listTotal ?? count($members))) ?></span></div>
+        <div class="section-heading"><h2 id="member-list">Members</h2><span class="muted"><?= e((string) ($listTotal ?? count($members))) ?> total</span></div>
         <?php if ($members === []): ?><div class="empty-state"><h3>No members yet</h3></div><?php else: ?>
             <div class="book-grid">
                 <?php foreach ($members as $member): ?>
@@ -27,9 +27,9 @@ require dirname(__DIR__) . '/partials/layout-top.php';
                         <p><?= e($member['email']) ?></p>
                         <p class="muted"><?= e($member['status']) ?> · Joined <?= e($member['created_at']) ?></p>
                         <?php if (($member['status'] ?? '') === 'suspended'): ?>
-                            <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="reactivate"><input type="hidden" name="id" value="<?= e((string) $member['id']) ?>"><button type="submit">Reactivate</button></form>
+                            <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="reactivate"><input type="hidden" name="id" value="<?= e((string) $member['id']) ?>"><button type="submit" class="btn-ghost btn-block">Reactivate</button></form>
                         <?php else: ?>
-                            <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="suspend"><input type="hidden" name="id" value="<?= e((string) $member['id']) ?>"><button type="submit">Suspend</button></form>
+                            <form method="post" data-confirm="Suspend this member?"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="suspend"><input type="hidden" name="id" value="<?= e((string) $member['id']) ?>"><button type="submit" class="btn-danger btn-block">Suspend</button></form>
                         <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
