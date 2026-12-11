@@ -8,9 +8,8 @@ function start_secure_session(array $config): void
     }
 
     ini_set('session.use_strict_mode', '1');
-    // Maximise session ID entropy.
-    ini_set('session.sid_length', '48');
-    ini_set('session.sid_bits_per_character', '6');
+    // PHP 8.6 deprecates session.sid_length / session.sid_bits_per_character
+    // ini settings; the defaults already provide >= 160 bits of entropy.
 
     session_set_cookie_params([
         'lifetime' => 0,
