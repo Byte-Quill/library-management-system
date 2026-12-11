@@ -72,7 +72,7 @@ require dirname(__DIR__) . '/partials/layout-top.php';
                             <span><?= e(mb_substr((string) $book['title'], 0, 1, 'UTF-8') ?: 'B') ?></span>
                         </div>
                         <p class="eyebrow book-category"><?= e($book['category'] ?: 'Uncategorized') ?></p>
-                        <h3><?= e($book['title']) ?></h3>
+                        <h3><a href="/book?id=<?= e((string) $book['id']) ?>"><?= e($book['title']) ?></a></h3>
                         <p class="book-author"><?= e($book['authors'] ?: 'Author unavailable') ?></p>
                         <div class="book-meta">
                             <span class="availability-pill"><?= e((string) ($book['available_count'] ?? 0)) ?> available</span>

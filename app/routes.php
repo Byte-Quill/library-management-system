@@ -49,6 +49,9 @@ return [
     '/' => static function (array $config): void {
         (new CatalogController(new CatalogService(new BookRepository(database($config)))))->index();
     },
+    '/book' => static function (array $config): void {
+        (new CatalogController(new CatalogService(new BookRepository(database($config)))))->show();
+    },
 
     // Account.
     '/dashboard' => static function (array $config): void {

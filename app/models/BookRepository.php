@@ -74,6 +74,28 @@ final class BookRepository
         return $statement->fetchAll();
     }
 
+    public function findDetail(int $id): ?array
+    {
+        $statement = $this->db->prepare("SELECT b.id, b.title, b.isbn, b.publisher, b.publication_year, b.language, b.description, b.page_count, b.category_id, c.name AS category, COALESCE(copy_stats.copy_count, 0) AS copy_count, COALESCE(copy_stats.available_count, 0) AS available_count, author_stats.authors AS authors FROM books b LEFT JOIN categories c ON c.id = b.category_id AND c.status = 'active' LEFT JOIN (SELECT book_id, COUNT(*) AS copy_count, SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) AS available_count FROM book_copies WHERE book_id = :book_id GROUP BY book_id) copy_stats ON copy_stats.book_id = b.id LEFT JOIN (SELECT ba.book_id, GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ') AS authors FROM book_authors ba INNER JOIN authors a ON a.id = ba.author_id AND a.status = 'active' WHERE ba.book_id = :book_id_authors GROUP BY ba.book_id) author_stats ON author_stats.book_id = b.id WHERE b.id = :id AND b.status = 'active' LIMIT 1");
+        $statement->execute(['book_id' => $id, 'book_id_authors' => $id, 'id' => $id]);
+        $book = $statement->fetch();
+        return $book ?: null;
+    }
+
+    public function copiesForBook(int $bookId): array
+    {
+        $statement = $this->db->prepare('SELECT id, accession_number, status FROM book_copies WHERE book_id = :book_id ORDER BY accession_number');
+        $statement->execute(['book_id' => $bookId]);
+        return $statement->fetchAll();
+    }
+
+    public function hasReadyReservation(int $bookId, int $memberId): bool
+    {
+        $statement = $this->db->prepare("SELECT COUNT(*) FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status = 'ready' AND (expires_at IS NULL OR expires_at > NOW())");
+        $statement->execute(['book_id' => $bookId, 'member_id' => $memberId]);
+        return (int) $statement->fetchColumn() > 0;
+    }
+
     public function count(array $filters): int
     {
         $conditions = ["b.status = 'active'"];

@@ -7,6 +7,26 @@ final class CatalogService
     {
     }
 
+    public function detail(mixed $idInput, ?int $memberId): ?array
+    {
+        $id = filter_var($idInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            return null;
+        }
+        $book = $this->books->findDetail($id);
+        if ($book === null) {
+            return null;
+        }
+        $hasReady = $memberId !== null && $this->books->hasReadyReservation($id, $memberId);
+        $borrowableCopies = [];
+        foreach ($this->books->copiesForBook($id) as $copy) {
+            if ($copy['status'] === 'available' || ($copy['status'] === 'reserved' && $hasReady)) {
+                $borrowableCopies[] = $copy;
+            }
+        }
+        return ['book' => $book, 'borrowable_copies' => $borrowableCopies];
+    }
+
     public function browse(array $input): array
     {
         $page = max(1, min(10000, (int) ($input['page'] ?? 1)));

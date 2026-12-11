@@ -16,7 +16,7 @@ final class ReservationRepository
 
     public function reservableBooks(): array
     {
-        return $this->db->query("SELECT id, title FROM books WHERE status = 'active' ORDER BY title ASC")->fetchAll();
+        return $this->db->query("SELECT b.id, b.title FROM books b WHERE b.status = 'active' AND NOT EXISTS (SELECT 1 FROM book_copies c WHERE c.book_id = b.id AND c.status = 'available') ORDER BY b.title ASC")->fetchAll();
     }
 
     public function allActive(): array
