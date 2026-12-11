@@ -60,10 +60,8 @@ final class ReservationRepository
                 $this->db->rollBack();
                 return false;
             }
-            // Drop an older cancelled row for this title+member so the unique
-            // key on (book_id, member_id, status) cannot collide.
-            $this->db->prepare("DELETE FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status = 'cancelled'")
-                ->execute(['book_id' => $reservation['book_id'], 'member_id' => $memberId]);
+            // Cancelled rows stay as history; active_flag (NULL for terminal
+            // statuses) keeps the unique key from blocking re-reservation.
             $statement = $this->db->prepare("UPDATE reservations SET status = 'cancelled' WHERE id = :id AND member_id = :member_id AND status IN ('pending', 'ready')");
             $statement->execute(['id' => $reservationId, 'member_id' => $memberId]);
             $cancelled = $statement->rowCount() === 1;
@@ -85,9 +83,7 @@ final class ReservationRepository
             // from expiring (and releasing) the same rows a second time.
             $expired = $this->db->query("SELECT book_id, COUNT(*) AS total FROM reservations WHERE status = 'ready' AND expires_at IS NOT NULL AND expires_at < NOW() GROUP BY book_id FOR UPDATE")->fetchAll();
             if ($expired !== []) {
-                // Drop stale expired rows for these members so the unique key
-                // on (book_id, member_id, status) cannot collide.
-                $this->db->exec("DELETE stale FROM reservations stale INNER JOIN reservations expiring ON expiring.book_id = stale.book_id AND expiring.member_id = stale.member_id WHERE stale.status = 'expired' AND expiring.status = 'ready' AND expiring.expires_at IS NOT NULL AND expiring.expires_at < NOW()");
+                // Expired rows stay as history (see DB-004 note in cancel()).
                 $this->db->exec("UPDATE reservations SET status = 'expired' WHERE status = 'ready' AND expires_at IS NOT NULL AND expires_at < NOW()");
                 $release = $this->db->prepare("UPDATE book_copies SET status = 'available' WHERE book_id = :book_id AND status = 'reserved' ORDER BY id LIMIT 1");
                 foreach ($expired as $row) {

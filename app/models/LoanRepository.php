@@ -85,9 +85,8 @@ final class LoanRepository
             $loan->execute();
             $this->db->prepare("UPDATE book_copies SET status = 'borrowed' WHERE id = :copy_id")->execute(['copy_id' => $copyId]);
             // Any active reservation for this title is satisfied by this loan.
-            // Drop an older fulfilled row first so the unique key on
-            // (book_id, member_id, status) cannot collide.
-            $this->db->prepare("DELETE FROM reservations WHERE book_id = :book_id AND member_id = :member_id AND status = 'fulfilled'")->execute(['book_id' => $copyData['book_id'], 'member_id' => $memberId]);
+            // Terminal rows are kept as history: the generated active_flag
+            // unique key only restricts pending/ready rows (DB-004).
             $this->db->prepare("UPDATE reservations SET status = 'fulfilled', fulfilled_at = NOW() WHERE book_id = :book_id AND member_id = :member_id AND status IN ('pending', 'ready')")->execute(['book_id' => $copyData['book_id'], 'member_id' => $memberId]);
             // Release held copies that no longer match a ready reservation
             // (the borrower may have taken a different copy than the hold).
