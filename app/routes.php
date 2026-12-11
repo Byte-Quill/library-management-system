@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\{AuditController, AuthController, AuthorController, BookManagementController, CatalogController, CategoryController, CopyController, DashboardController, LoanController, MemberController, ProfileController, ReservationController};
+use App\Repositories\{AuditRepository, AuthorRepository, BookManagementRepository, BookRepository, CategoryRepository, CopyRepository, DashboardRepository, LoanRepository, ReservationRepository, UserRepository};
+use App\Services\{AuditService, AuthService, AuthorService, BookManagementService, CatalogService, CategoryService, CopyService, DashboardService, LoanService, MemberService, ProfileService, ReservationService, UploadService};
+
 /**
  * Application route table.
  *

@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+use App\Repositories\ReservationRepository;
+use App\Services\ReservationService;
+
 /**
  * Scheduled maintenance tick: expire ready reservations whose pickup
  * window has passed and promote pending reservations onto copies that

@@ -18,7 +18,7 @@ Implemented foundation:
 - Administrator audit-log viewing with pagination
 - CSRF protection, output escaping, security headers, and production error handling
 - PDO prepared statements and a normalized circulation schema
-- Native modular autoloading with no runtime dependencies
+- PSR-4 autoloading (`App\` → `src/`) with a zero-dependency fallback loader and no runtime dependencies
 
 Full workflow dashboards, broader audit coverage, and integration tests remain planned feature slices.
 
@@ -45,17 +45,18 @@ public/                         Web-accessible document root
   index.php                     Front controller: dispatches via the route table
   assets/                       CSS and browser assets
 app/
-  autoload.php                  Native class loader for application modules
+  autoload.php                  Fallback PSR-4 loader (used when vendor/ is absent)
   bootstrap.php                 Configuration, sessions, headers, errors
   routes.php                    Declarative route table (path => handler)
   config/                       Environment and PDO configuration
-  controllers/                  HTTP input and view orchestration
-  helpers/                      Stateless shared helpers
-  middleware/                   Authentication and authorization boundaries
-  models/                       PDO repositories and query methods
-  services/                     Business rules and validation
+  helpers/                      Stateless shared helpers (session/CSRF/icons)
   views/                        Escaped server-rendered templates
     partials/                   Shared layout head/header/footer partials
+src/                            PSR-4 classes (App\ namespace, see composer.json)
+  Controllers/                  HTTP input and view orchestration
+  Middleware/                   Authentication and authorization boundaries
+  Repositories/                 PDO repositories and query methods
+  Services/                     Business rules and validation
 database/
   001_schema.sql                Normalized tables, keys, and indexes
   002_seed.sql                  Initial roles (no user accounts)
@@ -68,7 +69,7 @@ tests/                          Smoke and future integration tests
 ### Request flow
 
 1. Apache rewrites a request to `public/index.php`.
-2. `app/bootstrap.php` loads configuration, secure sessions, error handling, headers, and the native autoloader.
+2. `app/bootstrap.php` loads configuration, secure sessions, error handling, headers, and the autoloader (`vendor/autoload.php` when Composer has been run, otherwise the fallback PSR-4 loader in `app/autoload.php`).
 3. The front controller looks the path up in `app/routes.php` and invokes the matching handler, which constructs the required controller, service, and repository. Unknown paths render the 404 view.
 4. Controllers validate request intent and delegate business rules to services.
 5. Repositories execute prepared PDO queries.
@@ -80,7 +81,8 @@ Keep SQL out of views, business rules out of templates, and authorization in mid
 
 ### Requirements
 
-- PHP 8.x with PDO MySQL, sessions, fileinfo, and standard password/hash extensions
+- PHP 8.1+ with PDO MySQL, sessions, fileinfo, and standard password/hash extensions
+- Composer is optional: `composer install` generates `vendor/autoload.php`; without it the fallback loader resolves `App\` classes from `src/` directly (zero-dependency deploy)
 - MySQL 8+ or MariaDB with InnoDB and foreign-key support
 - Apache rewrite support for the included `.htaccess`
 

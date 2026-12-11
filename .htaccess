@@ -9,7 +9,7 @@ RewriteRule ^assets/(.*)$ public/assets/$1 [L]
 
 # Deny direct web access to application code, SQL, scripts, tests,
 # storage, local audit reports, and dot-directories (.git, .claude, .idea).
-RewriteRule ^(\.|app|database|scripts|tests|storage|audit)(/|$) - [F,L]
+RewriteRule ^(\.|app|database|scripts|tests|storage|audit|src|vendor)(/|$) - [F,L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

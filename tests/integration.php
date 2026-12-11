@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+use App\Repositories\{LoanRepository, ReservationRepository};
+use App\Services\AuthService;
+
 /**
  * DB-backed integration checks (CQ-003). Requires a throwaway MySQL/
  * MariaDB database imported from database/001_schema.sql +
