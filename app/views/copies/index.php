@@ -1,7 +1,6 @@
 <?php
 $pageTitle = 'Physical copies';
 $headerNav = 'staff';
-$staffLink = ['href' => '/manage/books', 'label' => 'Books'];
 require dirname(__DIR__) . '/partials/layout-top.php';
 ?>
 <p class="eyebrow">Collection management</p><h1>Physical copies</h1>
