@@ -58,7 +58,7 @@ app/
     partials/                   Shared layout head/header/footer partials
 database/
   001_schema.sql                Normalized tables, keys, and indexes
-  002_seed.sql                  Initial roles and administrator seed
+  002_seed.sql                  Initial roles (no user accounts)
 storage/
   logs/                         Internal logs; never public
   uploads/                      Validated covers; never executable
@@ -95,6 +95,13 @@ Keep SQL out of views, business rules out of templates, and authorization in mid
    ```
 
    This creates the database if needed and imports both `database/001_schema.sql` and `database/002_seed.sql`.
+   Then create the first administrator account (the seed contains roles only, no user):
+
+   ```sh
+   php scripts/create-admin.php
+   ```
+
+   The script prompts for name, email, and password (or reads `APP_ADMIN_NAME`, `APP_ADMIN_EMAIL`, and `APP_ADMIN_PASSWORD` from the environment) and refuses to run once an administrator exists.
 4. Set `APP_ENV=development` only for local work.
 5. Start the server from the project root:
 
@@ -106,7 +113,7 @@ Keep SQL out of views, business rules out of templates, and authorization in mid
 
 For a hosted database, set `DB_URL` directly or use the explicit `DB_*` settings. The configuration accepts either form.
 
-The seed file contains the initial role records. Replace any seeded administrator password before production use if one is added to the seed process.
+The seed file contains only the initial role records; no administrator account is seeded. Create the first administrator with `php scripts/create-admin.php` (step 3 above) before production use.
 
 ## Configuration
 
