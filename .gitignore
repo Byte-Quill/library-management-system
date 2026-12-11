@@ -50,3 +50,6 @@ Thumbs.db
 # PHP and web-server local logs
 *.log
 error_log
+
+# Local audit reports (never commit)
+/audit/
